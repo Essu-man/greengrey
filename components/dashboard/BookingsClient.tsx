@@ -6,6 +6,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { checkInGuest, checkOutGuest, createWalkInBooking } from "@/lib/actions/bookingActions";
 import { addFolioItem } from "@/lib/actions/folioActions";
 import { useRouter } from "next/navigation";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface BookingItem {
   id: string;
@@ -176,16 +177,19 @@ export default function BookingsClient({
 
         <div className="flex items-center gap-2 text-xs font-semibold">
           <span className="text-[#52635D]">Status:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-[#F7F7F4] border border-[#E2E6E2] p-2 rounded-lg text-[#24332F]"
-          >
-            <option value="ALL">All Bookings</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="CHECKED_IN">Checked In</option>
-            <option value="CHECKED_OUT">Checked Out</option>
-          </select>
+          <div className="w-36">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Bookings" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Bookings</SelectItem>
+                <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+                <SelectItem value="CHECKED_IN">Checked In</SelectItem>
+                <SelectItem value="CHECKED_OUT">Checked Out</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -300,37 +304,42 @@ export default function BookingsClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold uppercase mb-1">Branch</label>
-                  <select
-                    value={walkInBranchId}
-                    onChange={(e) => setWalkInBranchId(e.target.value)}
-                    className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium"
-                  >
-                    {branches.map(b => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
+                  <Select value={walkInBranchId} onValueChange={setWalkInBranchId}>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium">
+                      <SelectValue placeholder="Select Branch" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {branches.map(b => (
+                        <SelectItem key={b.id} value={b.id}>
+                          {b.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <label className="block font-semibold uppercase mb-1">Select Room</label>
-                  <select
+                  <Select
                     value={walkInRoomId}
-                    onChange={(e) => {
-                      setWalkInRoomId(e.target.value);
-                      const roomObj = availableRooms.find(r => r.id === e.target.value);
+                    onValueChange={(val) => {
+                      setWalkInRoomId(val);
+                      const roomObj = availableRooms.find(r => r.id === val);
                       if (roomObj) setWalkInAmount(roomObj.basePrice);
                     }}
-                    className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium"
-                    required
                   >
-                    <option value="">-- Choose Clean Room --</option>
-                    {availableRooms
-                      .filter(r => r.branchId === walkInBranchId)
-                      .map(r => (
-                        <option key={r.id} value={r.id}>
-                          Room {r.roomNumber} — {r.name} (GHS {r.basePrice})
-                        </option>
-                      ))}
-                  </select>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium">
+                      <SelectValue placeholder="Choose Clean Room" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableRooms
+                        .filter(r => r.branchId === walkInBranchId)
+                        .map(r => (
+                          <SelectItem key={r.id} value={r.id}>
+                            Room {r.roomNumber} — {r.name} (GHS {r.basePrice})
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -397,16 +406,17 @@ export default function BookingsClient({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold uppercase mb-1">Payment Method</label>
-                  <select
-                    value={walkInPaymentMethod}
-                    onChange={(e) => setWalkInPaymentMethod(e.target.value as any)}
-                    className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium"
-                  >
-                    <option value="CASH">Cash</option>
-                    <option value="MOBILE_MONEY">Mobile Money (MoMo)</option>
-                    <option value="CARD">Card Terminal (POS)</option>
-                    <option value="OTHER">Other</option>
-                  </select>
+                  <Select value={walkInPaymentMethod} onValueChange={(val: any) => setWalkInPaymentMethod(val)}>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium">
+                      <SelectValue placeholder="Select Method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CASH">Cash</SelectItem>
+                      <SelectItem value="MOBILE_MONEY">Mobile Money (MoMo)</SelectItem>
+                      <SelectItem value="CARD">Card Terminal (POS)</SelectItem>
+                      <SelectItem value="OTHER">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <label className="block font-semibold uppercase mb-1">Amount Paid (GHS)</label>
@@ -454,17 +464,18 @@ export default function BookingsClient({
             <form onSubmit={handlePostFolio} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold uppercase mb-1">Service Category</label>
-                <select
-                  value={folioCategory}
-                  onChange={(e) => setFolioCategory(e.target.value as any)}
-                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
-                >
-                  <option value="LAUNDRY">Laundry & Dry Cleaning</option>
-                  <option value="AIRPORT_SHUTTLE">Airport Shuttle</option>
-                  <option value="BREAKFAST">Extra Breakfast / Dining</option>
-                  <option value="MINIBAR">Mini-Bar Consumption</option>
-                  <option value="OTHER">Other Service</option>
-                </select>
+                <Select value={folioCategory} onValueChange={(val: any) => setFolioCategory(val)}>
+                  <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium">
+                    <SelectValue placeholder="Select Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="LAUNDRY">Laundry & Dry Cleaning</SelectItem>
+                    <SelectItem value="AIRPORT_SHUTTLE">Airport Shuttle</SelectItem>
+                    <SelectItem value="BREAKFAST">Extra Breakfast / Dining</SelectItem>
+                    <SelectItem value="MINIBAR">Mini-Bar Consumption</SelectItem>
+                    <SelectItem value="OTHER">Other Service</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>

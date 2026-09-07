@@ -6,6 +6,13 @@ import { formatCurrency } from "@/lib/utils";
 import { createRoom, updateRoom } from "@/lib/actions/roomActions";
 import { useRouter } from "next/navigation";
 import { RoomType, RoomStatus } from "@/lib/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface RoomItem {
   id: string;
@@ -209,15 +216,18 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
             <form onSubmit={handleSaveRoom} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold uppercase mb-1">Branch</label>
-                <select
-                  value={branchId}
-                  onChange={(e) => setBranchId(e.target.value)}
-                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
+                <Select value={branchId} onValueChange={setBranchId}>
+                  <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium text-xs">
+                    <SelectValue placeholder="Select Branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branches.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -234,16 +244,17 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
                 </div>
                 <div>
                   <label className="block font-semibold uppercase mb-1">Room Category</label>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as any)}
-                    className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
-                  >
-                    <option value="STANDARD">Standard</option>
-                    <option value="DELUXE">Deluxe</option>
-                    <option value="EXECUTIVE">Executive</option>
-                    <option value="SUITE">Suite</option>
-                  </select>
+                  <Select value={type} onValueChange={(val: any) => setType(val)}>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium text-xs">
+                      <SelectValue placeholder="Select Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="STANDARD">Standard</SelectItem>
+                      <SelectItem value="DELUXE">Deluxe</SelectItem>
+                      <SelectItem value="EXECUTIVE">Executive</SelectItem>
+                      <SelectItem value="SUITE">Suite</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 

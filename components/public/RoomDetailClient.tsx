@@ -4,6 +4,13 @@ import { useState } from "react";
 import { Users, Wifi, ShieldCheck, Calendar, MapPin, CheckCircle, ArrowRight } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import BookingFlowModal from "@/components/booking/BookingFlowModal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface RoomDetailClientProps {
   room: {
@@ -192,15 +199,16 @@ export default function RoomDetailClient({ room, branches }: RoomDetailClientPro
 
               <div>
                 <label className="block text-xs font-semibold uppercase text-[#24332F] mb-1">Guests</label>
-                <select
-                  value={guests}
-                  onChange={(e) => setGuests(Number(e.target.value))}
-                  className="w-full p-3 rounded-xl bg-[#F7F7F4] border border-[#E2E6E2] text-sm text-[#24332F]"
-                >
-                  <option value={1}>1 Guest</option>
-                  <option value={2}>2 Guests</option>
-                  <option value={3}>3 Guests</option>
-                </select>
+                <Select value={guests.toString()} onValueChange={(val) => setGuests(parseInt(val))}>
+                  <SelectTrigger className="w-full p-3 rounded-xl bg-[#F7F7F4] border border-[#E2E6E2] text-sm text-[#24332F] h-auto">
+                    <SelectValue placeholder="Guests" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 Guest</SelectItem>
+                    <SelectItem value="2">2 Guests</SelectItem>
+                    <SelectItem value="3">3 Guests</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

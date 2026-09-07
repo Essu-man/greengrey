@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Calendar, User, CheckCircle, ShieldCheck, ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { createBookingRequest } from "@/lib/actions/bookingActions";
 import { formatCurrency } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface BranchOption {
   id: string;
@@ -198,34 +199,35 @@ export default function BookingFlowModal({
                 <label className="block text-xs font-semibold text-[#24332F] uppercase mb-1">
                   Select Branch
                 </label>
-                <select
-                  value={branchId}
-                  onChange={(e) => setBranchId(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-[#E2E6E2] bg-[#F7F7F4] text-sm text-[#24332F] font-medium focus:ring-2 focus:ring-[#24332F]"
-                  required
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+                <Select value={branchId} onValueChange={setBranchId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branches.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#24332F] uppercase mb-1">
                   Room Category
                 </label>
-                <select
-                  value={roomType}
-                  onChange={(e) => setRoomType(e.target.value as any)}
-                  className="w-full p-3 rounded-xl border border-[#E2E6E2] bg-[#F7F7F4] text-sm text-[#24332F] font-medium focus:ring-2 focus:ring-[#24332F]"
-                >
-                  <option value="STANDARD">Standard Classic Room — GHS 450 / night</option>
-                  <option value="DELUXE">Deluxe Suite — GHS 650 / night</option>
-                  <option value="EXECUTIVE">Executive King Suite — GHS 850 / night</option>
-                  <option value="SUITE">Presidential Penthouse Suite — GHS 1,250 / night</option>
-                </select>
+                <Select value={roomType} onValueChange={(val: any) => setRoomType(val)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Room Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="STANDARD">Standard Classic Room — GHS 450 / night</SelectItem>
+                    <SelectItem value="DELUXE">Deluxe Suite — GHS 650 / night</SelectItem>
+                    <SelectItem value="EXECUTIVE">Executive King Suite — GHS 850 / night</SelectItem>
+                    <SelectItem value="SUITE">Presidential Penthouse Suite — GHS 1,250 / night</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -259,16 +261,17 @@ export default function BookingFlowModal({
                 <label className="block text-xs font-semibold text-[#24332F] uppercase mb-1">
                   Number of Guests
                 </label>
-                <select
-                  value={guestsCount}
-                  onChange={(e) => setGuestsCount(parseInt(e.target.value))}
-                  className="w-full p-3 rounded-xl border border-[#E2E6E2] bg-[#F7F7F4] text-sm text-[#24332F] font-medium"
-                >
-                  <option value={1}>1 Guest</option>
-                  <option value={2}>2 Guests</option>
-                  <option value={3}>3 Guests</option>
-                  <option value={4}>4 Guests</option>
-                </select>
+                <Select value={guestsCount.toString()} onValueChange={(val) => setGuestsCount(parseInt(val))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Number of Guests" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 Guest</SelectItem>
+                    <SelectItem value="2">2 Guests</SelectItem>
+                    <SelectItem value="3">3 Guests</SelectItem>
+                    <SelectItem value="4">4 Guests</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="pt-4">

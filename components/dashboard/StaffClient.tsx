@@ -5,6 +5,13 @@ import { UserPlus, ShieldAlert, CheckCircle2, XCircle, Loader2 } from "lucide-re
 import { createStaffAccount, toggleStaffStatus } from "@/lib/actions/staffActions";
 import { useRouter } from "next/navigation";
 import { Role } from "@/lib/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface StaffItem {
   id: string;
@@ -179,29 +186,33 @@ export default function StaffClient({ staffMembers = [], branches = [] }: StaffC
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold uppercase mb-1">Role Permission</label>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as Role)}
-                    className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
-                  >
-                    <option value="FRONT_DESK">Front Desk</option>
-                    <option value="BRANCH_MANAGER">Branch Manager</option>
-                    <option value="ADMIN">Admin / Owner</option>
-                  </select>
+                  <Select value={role} onValueChange={(val: any) => setRole(val)}>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium text-xs">
+                      <SelectValue placeholder="Select Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="FRONT_DESK">Front Desk</SelectItem>
+                      <SelectItem value="BRANCH_MANAGER">Branch Manager</SelectItem>
+                      <SelectItem value="ADMIN">Admin / Owner</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {role !== "ADMIN" && (
                   <div>
                     <label className="block font-semibold uppercase mb-1">Assigned Branch</label>
-                    <select
-                      value={branchId}
-                      onChange={(e) => setBranchId(e.target.value)}
-                      className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
-                    >
-                      {branches.map(b => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
-                      ))}
-                    </select>
+                    <Select value={branchId} onValueChange={setBranchId}>
+                      <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium text-xs">
+                        <SelectValue placeholder="Select Branch" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {branches.map(b => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
               </div>

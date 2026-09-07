@@ -4,6 +4,13 @@ import { useState } from "react";
 import { Moon, ShieldCheck, DollarSign, Calendar, CheckCircle2, Lock, Loader2, FileText } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { runNightAuditClosing } from "@/lib/actions/nightAuditActions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useRouter } from "next/navigation";
 
 interface AuditRecord {
@@ -92,15 +99,18 @@ export default function NightAuditClient({
           <form onSubmit={handleRunAudit} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold uppercase text-[#24332F] mb-1">Select Branch Scope</label>
-              <select
-                value={selectedBranchId}
-                onChange={(e) => setSelectedBranchId(e.target.value)}
-                className="w-full p-3 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium text-[#24332F]"
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
+              <Select value={selectedBranchId} onValueChange={setSelectedBranchId}>
+                <SelectTrigger className="w-full p-3 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium text-[#24332F] h-auto">
+                  <SelectValue placeholder="Select Branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>

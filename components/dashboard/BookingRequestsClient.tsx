@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle, Eye, Search, Filter, Clock, AlertCircle, Loader2
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { approveBookingRequest, declineBookingRequest } from "@/lib/actions/bookingActions";
 import { useRouter } from "next/navigation";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface RequestItem {
   id: string;
@@ -232,19 +233,20 @@ export default function BookingRequestsClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#24332F] uppercase mb-1">Assign Available Room</label>
-              <select
-                value={selectedRoomId}
-                onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="w-full p-3 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium text-[#24332F]"
-              >
-                {availableRooms
-                  .filter(r => r.branchId === selectedApproveRequest.branch.id)
-                  .map(r => (
-                    <option key={r.id} value={r.id}>
-                      Room {r.roomNumber} — {r.name} ({formatCurrency(r.basePrice)}/night)
-                    </option>
-                  ))}
-              </select>
+              <Select value={selectedRoomId} onValueChange={setSelectedRoomId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose Room" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableRooms
+                    .filter(r => r.branchId === selectedApproveRequest.branch.id)
+                    .map(r => (
+                      <SelectItem key={r.id} value={r.id}>
+                        Room {r.roomNumber} — {r.name} ({formatCurrency(r.basePrice)}/night)
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="flex gap-3 pt-2">

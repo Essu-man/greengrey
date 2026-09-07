@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Search, Calendar, Users, MapPin, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import BookingFlowModal from "@/components/booking/BookingFlowModal";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface BranchOption {
   id: string;
@@ -109,17 +110,18 @@ export default function Hero({ branches = [] }: HeroProps) {
                 <MapPin className="w-3.5 h-3.5" />
                 Branch Location
               </label>
-              <select
-                value={selectedBranch}
-                onChange={(e) => setSelectedBranch(e.target.value)}
-                className="bg-transparent text-white text-sm font-medium focus:outline-none cursor-pointer border-none p-0"
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id} className="bg-[#24332F] text-white">
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+              <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                <SelectTrigger className="bg-transparent border-none p-0 h-auto text-white text-sm font-medium focus:ring-0 shadow-none">
+                  <SelectValue placeholder="Select Branch" />
+                </SelectTrigger>
+                <SelectContent className="bg-[#24332F] text-white border-[#364943]">
+                  {branches.map((b) => (
+                    <SelectItem key={b.id} value={b.id} className="focus:bg-[#B79A68] focus:text-[#1c1917]">
+                      {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Check-in Date */}
@@ -157,16 +159,17 @@ export default function Hero({ branches = [] }: HeroProps) {
                   <Users className="w-3.5 h-3.5" />
                   Guests
                 </label>
-                <select
-                  value={guests}
-                  onChange={(e) => setGuests(e.target.value)}
-                  className="bg-transparent text-white text-sm font-medium focus:outline-none cursor-pointer"
-                >
-                  <option value="1" className="bg-[#24332F]">1 Guest</option>
-                  <option value="2" className="bg-[#24332F]">2 Guests</option>
-                  <option value="3" className="bg-[#24332F]">3 Guests</option>
-                  <option value="4" className="bg-[#24332F]">4+ Guests</option>
-                </select>
+                <Select value={guests} onValueChange={setGuests}>
+                  <SelectTrigger className="bg-transparent border-none p-0 h-auto text-white text-sm font-medium focus:ring-0 shadow-none">
+                    <SelectValue placeholder="Guests" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#24332F] text-white border-[#364943]">
+                    <SelectItem value="1" className="focus:bg-[#B79A68] focus:text-[#1c1917]">1 Guest</SelectItem>
+                    <SelectItem value="2" className="focus:bg-[#B79A68] focus:text-[#1c1917]">2 Guests</SelectItem>
+                    <SelectItem value="3" className="focus:bg-[#B79A68] focus:text-[#1c1917]">3 Guests</SelectItem>
+                    <SelectItem value="4" className="focus:bg-[#B79A68] focus:text-[#1c1917]">4+ Guests</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <button

@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { Search, CreditCard, CheckCircle2, ShieldCheck } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface PaymentItem {
   id: string;
@@ -74,17 +81,18 @@ export default function PaymentsClient({ payments = [] }: PaymentsClientProps) {
 
         <div className="flex items-center gap-2 text-xs font-semibold">
           <span className="text-[#52635D]">Payment Method:</span>
-          <select
-            value={methodFilter}
-            onChange={(e) => setMethodFilter(e.target.value)}
-            className="bg-[#F7F7F4] border border-[#E2E6E2] p-2 rounded-lg text-[#24332F]"
-          >
-            <option value="ALL">All Payment Methods</option>
-            <option value="PAYSTACK">Paystack Online</option>
-            <option value="CASH">Cash Walk-in</option>
-            <option value="MOBILE_MONEY">Mobile Money</option>
-            <option value="CARD">Card POS</option>
-          </select>
+          <Select value={methodFilter} onValueChange={setMethodFilter}>
+            <SelectTrigger className="w-[180px] bg-[#F7F7F4] border border-[#E2E6E2] text-xs font-semibold">
+              <SelectValue placeholder="All Payment Methods" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Payment Methods</SelectItem>
+              <SelectItem value="PAYSTACK">Paystack Online</SelectItem>
+              <SelectItem value="CASH">Cash Walk-in</SelectItem>
+              <SelectItem value="MOBILE_MONEY">Mobile Money</SelectItem>
+              <SelectItem value="CARD">Card POS</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

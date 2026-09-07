@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { SlidersHorizontal, Search, X, Users, MapPin } from "lucide-react";
 import RoomCard from "./RoomCard";
 import BookingFlowModal from "@/components/booking/BookingFlowModal";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Room {
   id: string;
@@ -92,33 +93,34 @@ export default function RoomDirectoryClient({ initialRooms = [], branches = [] }
         {/* Desktop Quick Selectors */}
         <div className="hidden lg:flex items-center gap-4 text-xs font-semibold">
           {/* Branch Select */}
-          <div className="flex items-center gap-1.5 bg-[#F7F7F4] px-3 py-2 rounded-xl border border-[#E2E6E2]">
-            <MapPin className="w-3.5 h-3.5 text-[#B79A68]" />
-            <select
-              value={selectedBranch}
-              onChange={(e) => setSelectedBranch(e.target.value)}
-              className="bg-transparent text-[#24332F] focus:outline-none cursor-pointer"
-            >
-              <option value="ALL">All Branches</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
+          <div className="flex items-center gap-1.5 min-w-[170px]">
+            <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Branches</SelectItem>
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Type Select */}
-          <div className="bg-[#F7F7F4] px-3 py-2 rounded-xl border border-[#E2E6E2]">
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="bg-transparent text-[#24332F] focus:outline-none cursor-pointer"
-            >
-              <option value="ALL">All Room Types</option>
-              <option value="STANDARD">Standard</option>
-              <option value="DELUXE">Deluxe</option>
-              <option value="EXECUTIVE">Executive</option>
-              <option value="SUITE">Suite</option>
-            </select>
+          <div className="min-w-[160px]">
+            <Select value={selectedType} onValueChange={setSelectedType}>
+              <SelectTrigger>
+                <SelectValue placeholder="All Room Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Room Types</SelectItem>
+                <SelectItem value="STANDARD">Standard</SelectItem>
+                <SelectItem value="DELUXE">Deluxe</SelectItem>
+                <SelectItem value="EXECUTIVE">Executive</SelectItem>
+                <SelectItem value="SUITE">Suite</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Max Price Slider */}
@@ -195,16 +197,19 @@ export default function RoomDirectoryClient({ initialRooms = [], branches = [] }
                   <label className="block text-xs font-semibold text-[#24332F] uppercase mb-2">
                     Branch Location
                   </label>
-                  <select
-                    value={selectedBranch}
-                    onChange={(e) => setSelectedBranch(e.target.value)}
-                    className="w-full p-3 bg-[#F7F7F4] rounded-xl border border-[#E2E6E2] text-sm text-[#24332F]"
-                  >
-                    <option value="ALL">All Locations</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
+                  <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] rounded-xl border border-[#E2E6E2] text-sm text-[#24332F] h-auto p-3">
+                      <SelectValue placeholder="All Locations" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All Locations</SelectItem>
+                      {branches.map((b) => (
+                        <SelectItem key={b.id} value={b.id}>
+                          {b.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Type */}
@@ -212,17 +217,18 @@ export default function RoomDirectoryClient({ initialRooms = [], branches = [] }
                   <label className="block text-xs font-semibold text-[#24332F] uppercase mb-2">
                     Room Type
                   </label>
-                  <select
-                    value={selectedType}
-                    onChange={(e) => setSelectedType(e.target.value)}
-                    className="w-full p-3 bg-[#F7F7F4] rounded-xl border border-[#E2E6E2] text-sm text-[#24332F]"
-                  >
-                    <option value="ALL">All Categories</option>
-                    <option value="STANDARD">Standard</option>
-                    <option value="DELUXE">Deluxe</option>
-                    <option value="EXECUTIVE">Executive</option>
-                    <option value="SUITE">Suite</option>
-                  </select>
+                  <Select value={selectedType} onValueChange={setSelectedType}>
+                    <SelectTrigger className="w-full bg-[#F7F7F4] rounded-xl border border-[#E2E6E2] text-sm text-[#24332F] h-auto p-3">
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All Categories</SelectItem>
+                      <SelectItem value="STANDARD">Standard</SelectItem>
+                      <SelectItem value="DELUXE">Deluxe</SelectItem>
+                      <SelectItem value="EXECUTIVE">Executive</SelectItem>
+                      <SelectItem value="SUITE">Suite</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Max Price */}

@@ -3,6 +3,7 @@
 import { Building2, Bell, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface DashboardHeaderProps {
   userRole: string;
@@ -40,20 +41,21 @@ export default function DashboardHeader({
       <div className="flex items-center gap-4">
         {isAdmin ? (
           /* Branch Switcher for Admin */
-          <div className="flex items-center gap-2 bg-[#F7F7F4] border border-[#E2E6E2] px-3 py-1.5 rounded-xl text-xs font-semibold text-[#24332F]">
-            <Building2 className="w-4 h-4 text-[#B79A68]" />
-            <select
-              value={currentBranchId}
-              onChange={(e) => handleBranchChange(e.target.value)}
-              className="bg-transparent focus:outline-none cursor-pointer font-bold"
-            >
-              <option value="ALL">🌐 All Branches (Aggregated)</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  📍 {b.name}
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2 min-w-[220px]">
+            <Building2 className="w-4 h-4 text-[#B79A68] shrink-0" />
+            <Select value={currentBranchId} onValueChange={handleBranchChange}>
+              <SelectTrigger className="border-none bg-[#F7F7F4] shadow-none h-8 font-bold">
+                <SelectValue placeholder="Select Branch" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">🌐 All Branches (Aggregated)</SelectItem>
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={b.id}>
+                    📍 {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         ) : (
           /* Locked Branch Label for FrontDesk / Manager */
