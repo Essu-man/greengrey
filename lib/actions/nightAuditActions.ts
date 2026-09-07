@@ -30,7 +30,7 @@ export async function runNightAuditClosing(data: {
     let cardTotal = 0;
     let paystackTotal = 0;
 
-    payments.forEach((p) => {
+    payments.forEach((p: { method: string; amount: number }) => {
       if (p.method === "CASH") cashTotal += p.amount;
       else if (p.method === "MOBILE_MONEY") momoTotal += p.amount;
       else if (p.method === "CARD") cardTotal += p.amount;

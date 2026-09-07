@@ -28,7 +28,7 @@ export async function addFolioItem(data: {
     });
 
     if (booking) {
-      const folioTotal = booking.folioItems.reduce((acc, f) => acc + f.amount, 0);
+      const folioTotal = booking.folioItems.reduce((acc: number, f: { amount: number }) => acc + f.amount, 0);
       // Update booking notes/metadata if needed
       await prisma.auditLog.create({
         data: {
