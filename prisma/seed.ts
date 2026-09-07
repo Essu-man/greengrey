@@ -294,7 +294,67 @@ async function main() {
     },
   });
 
-  // 6. Seed CMS Initial Content
+  // 6. Seed Pricing Rules
+  await prisma.pricingRule.createMany({
+    data: [
+      {
+        branchId: branch1.id,
+        name: "Weekend Luxury Surcharge (+15%)",
+        multiplier: 1.15,
+        weekendOnly: true,
+        isActive: true,
+      },
+      {
+        branchId: branch2.id,
+        name: "Ridge Serene Peak Season (+20%)",
+        multiplier: 1.20,
+        weekendOnly: false,
+        isActive: true,
+      },
+    ],
+  });
+
+  // 7. Seed Folio Add-on Items
+  await prisma.folioItem.createMany({
+    data: [
+      {
+        bookingId: booking1.id,
+        description: "Airport Executive Shuttle Service",
+        category: "AIRPORT_SHUTTLE",
+        amount: 150.0,
+        staffId: "staff-1",
+      },
+      {
+        bookingId: booking1.id,
+        description: "Express Laundry & Dry Cleaning",
+        category: "LAUNDRY",
+        amount: 80.0,
+        staffId: "staff-1",
+      },
+    ],
+  });
+
+  // 8. Seed Sample Night Audit Closing
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  await prisma.nightAudit.create({
+    data: {
+      branchId: branch1.id,
+      auditDate: yesterday,
+      totalRevenue: 3450.0,
+      cashTotal: 900.0,
+      momoTotal: 1250.0,
+      cardTotal: 0.0,
+      paystackTotal: 1300.0,
+      occupiedRooms: 3,
+      totalRooms: 4,
+      auditedByStaffId: (await prisma.staff.findFirst({ where: { role: "ADMIN" } }))!.id,
+      notes: "Night audit balanced cleanly. Cash drawer verified by Emmanuel.",
+    },
+  });
+
+  // 9. Seed CMS Initial Content
   await prisma.cmsContent.createMany({
     data: [
       {

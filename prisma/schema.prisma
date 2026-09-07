@@ -81,6 +81,8 @@ model Branch {
   staff           Staff[]
   bookingRequests BookingRequest[]
   bookings        Booking[]
+  pricingRules    PricingRule[]
+  nightAudits     NightAudit[]
 }
 
 model Room {
@@ -166,6 +168,7 @@ model Booking {
   room             Room            @relation(fields: [roomId], references: [id])
   branch           Branch          @relation(fields: [branchId], references: [id])
   payments         Payment[]
+  folioItems       FolioItem[]
 }
 
 model Payment {
@@ -198,6 +201,53 @@ model Staff {
   branch       Branch?  @relation(fields: [branchId], references: [id])
   housekeepingLogs HousekeepingLog[]
   auditLogs    AuditLog[]
+  nightAudits  NightAudit[]
+}
+
+model FolioItem {
+  id          String   @id @default(cuid())
+  bookingId   String
+  description String
+  category    String   // e.g. "LAUNDRY", "SHUTTLE", "BREAKFAST", "MINIBAR", "OTHER"
+  amount      Float
+  staffId     String
+  createdAt   DateTime @default(now())
+
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model PricingRule {
+  id          String    @id @default(cuid())
+  branchId    String?
+  name        String    // e.g. "Weekend Surcharge +15%", "Christmas Peak"
+  roomType    RoomType?
+  multiplier  Float     @default(1.15) // 1.15 = 15% markup
+  weekendOnly Boolean   @default(false)
+  startDate   DateTime?
+  endDate     DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  branch      Branch?   @relation(fields: [branchId], references: [id])
+}
+
+model NightAudit {
+  id                 String   @id @default(cuid())
+  branchId           String
+  auditDate          DateTime
+  totalRevenue       Float
+  cashTotal          Float
+  momoTotal          Float
+  cardTotal          Float
+  paystackTotal      Float
+  occupiedRooms      Int
+  totalRooms         Int
+  auditedByStaffId   String
+  notes              String?
+  createdAt          DateTime @default(now())
+
+  branch             Branch   @relation(fields: [branchId], references: [id])
+  staff              Staff    @relation(fields: [auditedByStaffId], references: [id])
 }
 
 model HousekeepingLog {

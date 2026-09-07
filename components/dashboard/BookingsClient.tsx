@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, Search, Calendar, User, CheckCircle2, LogOut, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { checkInGuest, checkOutGuest, createWalkInBooking } from "@/lib/actions/bookingActions";
+import { addFolioItem } from "@/lib/actions/folioActions";
 import { useRouter } from "next/navigation";
 
 interface BookingItem {
@@ -63,6 +64,29 @@ export default function BookingsClient({
   const [walkInPhone, setWalkInPhone] = useState("");
   const [walkInPaymentMethod, setWalkInPaymentMethod] = useState<"CASH" | "MOBILE_MONEY" | "CARD" | "OTHER">("CASH");
   const [walkInAmount, setWalkInAmount] = useState(500);
+
+  // Folio State
+  const [selectedFolioBooking, setSelectedFolioBooking] = useState<BookingItem | null>(null);
+  const [folioCategory, setFolioCategory] = useState<"LAUNDRY" | "AIRPORT_SHUTTLE" | "BREAKFAST" | "MINIBAR" | "OTHER">("LAUNDRY");
+  const [folioDesc, setFolioDesc] = useState("");
+  const [folioAmount, setFolioAmount] = useState(50);
+
+  const handlePostFolio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFolioBooking || !folioDesc || folioAmount <= 0) return;
+    setLoading(true);
+    await addFolioItem({
+      bookingId: selectedFolioBooking.id,
+      description: folioDesc,
+      category: folioCategory,
+      amount: folioAmount,
+      staffId,
+    });
+    setLoading(false);
+    setSelectedFolioBooking(null);
+    setFolioDesc("");
+    router.refresh();
+  };
 
   const filteredBookings = bookings.filter((b) => {
     if (statusFilter !== "ALL" && b.bookingStatus !== statusFilter) return false;
@@ -226,7 +250,14 @@ export default function BookingsClient({
                         </span>
                       )}
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="p-4 text-right flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => setSelectedFolioBooking(b)}
+                        className="bg-[#EEF1EE] hover:bg-[#E2E6E2] text-[#24332F] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-[#E2E6E2]"
+                        title="Post Folio Add-on Charge"
+                      >
+                        + Folio
+                      </button>
                       {b.bookingStatus === "CONFIRMED" && (
                         <button
                           onClick={() => handleCheckIn(b.id)}
@@ -403,6 +434,76 @@ export default function BookingsClient({
                   className="flex-1 bg-[#24332F] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Walk-in & Check-in"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* POST FOLIO CHARGE MODAL */}
+      {selectedFolioBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div onClick={() => setSelectedFolioBooking(null)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full z-10 space-y-4 border border-[#E2E6E2] shadow-2xl">
+            <h3 className="font-serif text-xl font-bold text-[#24332F]">Post Folio Add-on Charge</h3>
+            <p className="text-xs text-[#52635D]">
+              Post an incidental charge to booking <strong>{selectedFolioBooking.bookingNumber}</strong> ({selectedFolioBooking.guest.fullName}).
+            </p>
+
+            <form onSubmit={handlePostFolio} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold uppercase mb-1">Service Category</label>
+                <select
+                  value={folioCategory}
+                  onChange={(e) => setFolioCategory(e.target.value as any)}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
+                >
+                  <option value="LAUNDRY">Laundry & Dry Cleaning</option>
+                  <option value="AIRPORT_SHUTTLE">Airport Shuttle</option>
+                  <option value="BREAKFAST">Extra Breakfast / Dining</option>
+                  <option value="MINIBAR">Mini-Bar Consumption</option>
+                  <option value="OTHER">Other Service</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold uppercase mb-1">Charge Description *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Express Laundry 2 Suits"
+                  value={folioDesc}
+                  onChange={(e) => setFolioDesc(e.target.value)}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold uppercase mb-1">Amount (GHS) *</label>
+                <input
+                  type="number"
+                  value={folioAmount}
+                  onChange={(e) => setFolioAmount(Number(e.target.value))}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
+                  required
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setSelectedFolioBooking(null)}
+                  className="flex-1 bg-[#EEF1EE] text-[#24332F] py-3 rounded-xl font-semibold text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-[#24332F] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Post Folio Charge"}
                 </button>
               </div>
             </form>

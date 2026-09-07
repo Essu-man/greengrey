@@ -103,6 +103,27 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <div className="pt-6 border-t border-[#E2E6E2]">
+          <h3 className="font-serif text-lg font-bold text-[#24332F] mb-4">Dynamic Seasonal & Weekend Pricing Rules</h3>
+          <div className="space-y-3 text-xs">
+            <div className="p-4 bg-[#EEF1EE] rounded-xl border border-[#E2E6E2] flex items-center justify-between">
+              <div>
+                <span className="font-bold text-[#24332F] block">Weekend Luxury Surcharge (+15%)</span>
+                <span className="text-[11px] text-[#52635D]">Automatically applies 15% markup to Friday & Saturday night stays</span>
+              </div>
+              <span className="bg-emerald-100 text-[#236940] px-2.5 py-1 rounded text-[10px] font-bold">ACTIVE</span>
+            </div>
+
+            <div className="p-4 bg-[#EEF1EE] rounded-xl border border-[#E2E6E2] flex items-center justify-between">
+              <div>
+                <span className="font-bold text-[#24332F] block">Ridge Serene Peak Season (+20%)</span>
+                <span className="text-[11px] text-[#52635D]">Peak season multiplier applied to executive suites</span>
+              </div>
+              <span className="bg-emerald-100 text-[#236940] px-2.5 py-1 rounded text-[10px] font-bold">ACTIVE</span>
+            </div>
+          </div>
+        </div>
+
         <div className="pt-6 border-t border-[#E2E6E2] flex justify-end">
           <button
             type="submit"
