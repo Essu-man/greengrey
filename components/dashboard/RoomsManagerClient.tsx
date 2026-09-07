@@ -51,7 +51,12 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
   const [capacity, setCapacity] = useState(2);
   const [description, setDescription] = useState("");
 
+  const [filterBranch, setFilterBranch] = useState("ALL");
+  const [filterType, setFilterType] = useState("ALL");
+
   const filteredRooms = rooms.filter((r) => {
+    if (filterBranch !== "ALL" && r.branchId !== filterBranch) return false;
+    if (filterType !== "ALL" && r.type !== filterType) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return r.name.toLowerCase().includes(q) || r.roomNumber.toLowerCase().includes(q);
@@ -136,8 +141,8 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
 
       {/* Rooms Table */}
       <div className="bg-white rounded-2xl border border-[#E2E6E2] shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-[#E2E6E2]">
-          <div className="relative w-full max-w-md">
+        <div className="p-4 border-b border-[#E2E6E2] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#52635D]" />
             <input
               type="text"
@@ -146,6 +151,33 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-[#F7F7F4] border border-[#E2E6E2] rounded-lg text-xs text-[#24332F] focus:outline-none"
             />
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Select value={filterBranch} onValueChange={setFilterBranch}>
+              <SelectTrigger className="w-[160px] bg-[#F7F7F4] border border-[#E2E6E2] text-xs font-semibold">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Branches</SelectItem>
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={filterType} onValueChange={setFilterType}>
+              <SelectTrigger className="w-[160px] bg-[#F7F7F4] border border-[#E2E6E2] text-xs font-semibold">
+                <SelectValue placeholder="All Room Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Room Types</SelectItem>
+                <SelectItem value="STANDARD">Standard</SelectItem>
+                <SelectItem value="DELUXE">Deluxe</SelectItem>
+                <SelectItem value="EXECUTIVE">Executive</SelectItem>
+                <SelectItem value="SUITE">Suite</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

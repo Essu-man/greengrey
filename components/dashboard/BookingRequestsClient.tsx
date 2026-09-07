@@ -104,21 +104,20 @@ export default function BookingRequestsClient({
           </h1>
         </div>
 
-        {/* Status Filter Tabs */}
-        <div className="flex items-center bg-[#F7F7F4] p-1 rounded-xl border border-[#E2E6E2] text-xs font-semibold">
-          {(["PENDING", "APPROVED", "DECLINED", "ALL"] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-lg transition-all ${
-                activeTab === tab
-                  ? "bg-[#24332F] text-white shadow-xs"
-                  : "text-[#52635D] hover:text-[#24332F]"
-              }`}
-            >
-              {tab} ({requests.filter((r) => tab === "ALL" || r.status === tab).length})
-            </button>
-          ))}
+        {/* Status Filter Dropdown */}
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-[#52635D] font-semibold uppercase hidden sm:inline">Filter Status:</span>
+          <Select value={activeTab} onValueChange={(val: any) => setActiveTab(val)}>
+            <SelectTrigger className="w-[180px] bg-[#F7F7F4] border border-[#E2E6E2] text-xs font-semibold">
+              <SelectValue placeholder="All Requests" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Requests ({requests.length})</SelectItem>
+              <SelectItem value="PENDING">Pending ({requests.filter((r) => r.status === "PENDING").length})</SelectItem>
+              <SelectItem value="APPROVED">Approved ({requests.filter((r) => r.status === "APPROVED").length})</SelectItem>
+              <SelectItem value="DECLINED">Declined ({requests.filter((r) => r.status === "DECLINED").length})</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

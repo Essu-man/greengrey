@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { Search, User, Mail, Phone, Calendar, DollarSign, X } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface GuestItem {
   id: string;
@@ -33,8 +40,17 @@ interface GuestsClientProps {
 export default function GuestsClient({ guests = [] }: GuestsClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<GuestItem | null>(null);
+  const [branchFilter, setBranchFilter] = useState("ALL");
+
+  const allBranches = Array.from(
+    new Set(guests.flatMap((g) => g.bookings.map((b) => b.branch.name)))
+  );
 
   const filteredGuests = guests.filter((g) => {
+    if (branchFilter !== "ALL") {
+      const hasStayedAtBranch = g.bookings.some((b) => b.branch.name === branchFilter);
+      if (!hasStayedAtBranch) return false;
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
@@ -60,8 +76,8 @@ export default function GuestsClient({ guests = [] }: GuestsClientProps) {
         </div>
       </div>
 
-      {/* Search Input */}
-      <div className="bg-white p-4 rounded-xl border border-[#E2E6E2]">
+      {/* Search & Filter Input Bar */}
+      <div className="bg-white p-4 rounded-xl border border-[#E2E6E2] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#52635D]" />
           <input
@@ -71,6 +87,21 @@ export default function GuestsClient({ guests = [] }: GuestsClientProps) {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-4 py-2 bg-[#F7F7F4] border border-[#E2E6E2] rounded-lg text-xs text-[#24332F] focus:outline-none"
           />
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <span className="text-xs text-[#52635D] font-semibold uppercase hidden sm:inline">Filter Branch:</span>
+          <Select value={branchFilter} onValueChange={setBranchFilter}>
+            <SelectTrigger className="w-[180px] bg-[#F7F7F4] border border-[#E2E6E2] text-xs font-semibold">
+              <SelectValue placeholder="All Branches" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Branches</SelectItem>
+              {allBranches.map((bName) => (
+                <SelectItem key={bName} value={bName}>{bName}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

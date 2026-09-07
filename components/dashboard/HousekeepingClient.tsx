@@ -5,6 +5,13 @@ import { Sparkles, AlertTriangle, CheckCircle2, Clock, RefreshCw, User, Loader2 
 import { updateRoomHousekeepingStatus } from "@/lib/actions/bookingActions";
 import { useRouter } from "next/navigation";
 import { RoomStatus } from "@/lib/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface RoomItem {
   id: string;
@@ -28,6 +35,7 @@ interface HousekeepingClientProps {
 export default function HousekeepingClient({ rooms = [], staffId }: HousekeepingClientProps) {
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [notes, setNotes] = useState<string>("");
+  const [branchFilter, setBranchFilter] = useState("ALL");
   const router = useRouter();
 
   const handleStatusChange = async (roomId: string, newStatus: RoomStatus) => {
@@ -38,9 +46,13 @@ export default function HousekeepingClient({ rooms = [], staffId }: Housekeeping
     router.refresh();
   };
 
-  const cleanRooms = rooms.filter((r) => r.status === "CLEAN");
-  const dirtyRooms = rooms.filter((r) => r.status === "DIRTY");
-  const maintenanceRooms = rooms.filter((r) => r.status === "NEEDS_MAINTENANCE");
+  const branchList = Array.from(new Set(rooms.map(r => r.branch.name)));
+
+  const filteredRooms = rooms.filter((r) => branchFilter === "ALL" || r.branch.name === branchFilter);
+
+  const cleanRooms = filteredRooms.filter((r) => r.status === "CLEAN");
+  const dirtyRooms = filteredRooms.filter((r) => r.status === "DIRTY");
+  const maintenanceRooms = filteredRooms.filter((r) => r.status === "NEEDS_MAINTENANCE");
 
   return (
     <div className="space-y-6">
@@ -55,7 +67,19 @@ export default function HousekeepingClient({ rooms = [], staffId }: Housekeeping
           </h1>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-semibold">
+        <div className="flex items-center gap-3 text-xs font-semibold">
+          <Select value={branchFilter} onValueChange={setBranchFilter}>
+            <SelectTrigger className="w-[160px] bg-[#F7F7F4] border border-[#E2E6E2] text-xs font-semibold">
+              <SelectValue placeholder="All Branches" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Branches</SelectItem>
+              {branchList.map((bName) => (
+                <SelectItem key={bName} value={bName}>{bName}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <span className="bg-[#ebf6f0] text-[#236940] border border-[#c3e8d2] px-3 py-1.5 rounded-xl">
             🟢 Clean: {cleanRooms.length}
           </span>
