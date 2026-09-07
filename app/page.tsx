@@ -1,69 +1,155 @@
-import Image from "next/image";
+import { prisma } from "@/lib/db/prisma";
+import Header from "@/components/public/Header";
+import Hero from "@/components/public/Hero";
+import BranchSection from "@/components/public/BranchSection";
+import RoomCard from "@/components/public/RoomCard";
+import Footer from "@/components/public/Footer";
+import { ShieldCheck, Wifi, Coffee, Sparkles, MapPin, Phone, Mail, Clock } from "lucide-react";
 
-export default function Home() {
+export const revalidate = 0; // Dynamic server fetching
+
+export default async function HomePage() {
+  const branches = await prisma.branch.findMany({
+    orderBy: { code: "asc" },
+  });
+
+  const rooms = await prisma.room.findMany({
+    where: { isActive: true },
+    include: { branch: true },
+    take: 6,
+    orderBy: { basePrice: "desc" },
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
+    <div className="min-h-screen bg-[#F7F7F4] text-[#24332F] selection:bg-[#B79A68] selection:text-white">
+      {/* Header */}
+      <Header branches={branches} />
+
+      {/* Hero Section */}
+      <Hero branches={branches} />
+
+      {/* Branch Showcase */}
+      <BranchSection branches={branches} />
+
+      {/* Featured Rooms Section */}
+      <section className="py-24 bg-white border-y border-[#E2E6E2]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-widest text-[#B79A68] bg-[#EEF1EE] px-3.5 py-1.5 rounded-full border border-[#E2E6E2]">
+                Accommodations
+              </span>
+              <h2 className="font-serif text-3xl sm:text-5xl font-bold text-[#24332F] mt-4">
+                Bespoke Guest Rooms & Suites
+              </h2>
+            </div>
             <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              href="/rooms"
+              className="text-sm font-bold text-[#24332F] hover:text-[#B79A68] flex items-center gap-1.5 transition-colors"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              Browse All Rooms & Availability →
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {rooms.map((room: any) => (
+              <RoomCard key={room.id} room={room} />
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Signature Amenities */}
+      <section id="amenities" className="py-24 bg-[#F7F7F4]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#B79A68] bg-[#EEF1EE] px-3.5 py-1.5 rounded-full border border-[#E2E6E2]">
+            Guest Experience
+          </span>
+          <h2 className="font-serif text-3xl sm:text-5xl font-bold text-[#24332F] mt-4 mb-16">
+            Designed for Serenity & Convenience
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 text-left">
+            <div className="bg-white p-8 rounded-2xl border border-[#E2E6E2] shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-[#24332F] text-[#B79A68] flex items-center justify-center mb-6">
+                <Wifi className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif text-xl font-bold text-[#24332F] mb-2">High-Speed Wi-Fi</h3>
+              <p className="text-xs text-[#52635D] leading-relaxed">
+                Seamless gigabit optical fiber network across all rooms and outdoor garden terraces.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl border border-[#E2E6E2] shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-[#24332F] text-[#B79A68] flex items-center justify-center mb-6">
+                <Coffee className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif text-xl font-bold text-[#24332F] mb-2">Gourmet Breakfast</h3>
+              <p className="text-xs text-[#52635D] leading-relaxed">
+                Freshly prepared local and international breakfast options delivered directly to your suite or terrace.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl border border-[#E2E6E2] shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-[#24332F] text-[#B79A68] flex items-center justify-center mb-6">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif text-xl font-bold text-[#24332F] mb-2">24/7 Security</h3>
+              <p className="text-xs text-[#52635D] leading-relaxed">
+                Gated access control, CCTV monitoring, and round-the-clock trained concierge staff.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl border border-[#E2E6E2] shadow-sm">
+              <div className="w-12 h-12 rounded-xl bg-[#24332F] text-[#B79A68] flex items-center justify-center mb-6">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif text-xl font-bold text-[#24332F] mb-2">Pristine Housekeeping</h3>
+              <p className="text-xs text-[#52635D] leading-relaxed">
+                Immaculate room cleaning, hypoallergenic linen changes, and luxury bath amenities.
+              </p>
+            </div>
+          </div>
         </div>
-      </main>
+      </section>
+
+      {/* Policies Section */}
+      <section id="policies" className="py-20 bg-[#24332F] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            <div>
+              <span className="text-xs uppercase tracking-widest text-[#B79A68] font-semibold">House Standards</span>
+              <h2 className="font-serif text-3xl font-bold mt-2 mb-4">Guest House Policies</h2>
+              <p className="text-sm text-white/70 font-light leading-relaxed">
+                We enforce high standards of tranquility and comfort for every guest staying with us.
+              </p>
+            </div>
+
+            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="bg-white/5 border border-white/10 p-6 rounded-xl">
+                <div className="flex items-center gap-2 text-[#B79A68] font-semibold text-sm mb-2">
+                  <Clock className="w-4 h-4" /> Check-in & Check-out
+                </div>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Check-in starts at <strong>2:00 PM</strong>. Check-out is strictly until <strong>11:00 AM</strong> to allow deep cleaning for arriving guests.
+                </p>
+              </div>
+
+              <div className="bg-white/5 border border-white/10 p-6 rounded-xl">
+                <div className="flex items-center gap-2 text-[#B79A68] font-semibold text-sm mb-2">
+                  <ShieldCheck className="w-4 h-4" /> Cancellation & Refunds
+                </div>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Free cancellation up to 48 hours prior to check-in. Paystack payment refunds are processed within 3 business days.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

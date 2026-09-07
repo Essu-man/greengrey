@@ -1,26 +1,116 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  /* Green Gray Brand Colors */
+  --primary: #24332F;
+  --primary-hover: #1b2724;
+  --primary-foreground: #F7F7F4;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --secondary: #52635D;
+  --secondary-hover: #43524c;
+  --secondary-foreground: #FFFFFF;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #F7F7F4;
+  --surface: #FFFFFF;
+  --surface-hover: #F2F3F0;
+
+  --muted: #EEF1EE;
+  --muted-foreground: #6A7771;
+
+  --accent: #B79A68;         /* Subtle Gold */
+  --accent-hover: #a18655;
+  --accent-foreground: #1c1917;
+
+  --border: #E2E6E2;
+  --input: #E2E6E2;
+  --ring: #24332F;
+
+  --success: #3F7D5A;
+  --success-foreground: #FFFFFF;
+
+  --warning: #C58A3A;
+  --warning-foreground: #FFFFFF;
+
+  --danger: #B95757;
+  --danger-foreground: #FFFFFF;
+
+  --radius: 0.75rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--background);
+  color: var(--primary);
+  font-family: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c2c9c4;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--secondary);
+}
+
+/* Glass & Card Effects */
+.card-subtle-shadow {
+  box-shadow: 0 4px 20px -2px rgba(36, 51, 47, 0.05), 0 2px 6px -1px rgba(36, 51, 47, 0.03);
+}
+
+.card-hover-lift {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -4px rgba(36, 51, 47, 0.08), 0 4px 12px -2px rgba(36, 51, 47, 0.04);
+}
+
+/* Custom status pill utilities */
+.badge-clean {
+  background-color: #e8f4ed;
+  color: #2b6142;
+  border: 1px solid #c2e5d1;
+}
+
+.badge-dirty {
+  background-color: #fdf3e7;
+  color: #a0631f;
+  border: 1px solid #f6d8b6;
+}
+
+.badge-maintenance {
+  background-color: #fcebeb;
+  color: #9e3636;
+  border: 1px solid #f4c2c2;
+}
+
+.badge-pending {
+  background-color: #fef8ec;
+  color: #9c6c18;
+  border: 1px solid #f7e4be;
+}
+
+.badge-approved {
+  background-color: #ebf6f0;
+  color: #236940;
+  border: 1px solid #c3e8d2;
+}
+
+.badge-declined {
+  background-color: #fcf0f0;
+  color: #a33333;
+  border: 1px solid #f7c9c9;
 }
