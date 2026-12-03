@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import DashboardHomeClient from "@/components/dashboard/DashboardHomeClient";
+import { requireSession, getEffectiveBranchId } from "@/lib/auth/session";
 
 export const revalidate = 0;
 
@@ -8,9 +9,10 @@ export default async function DashboardHomePage({
 }: {
   searchParams: Promise<{ branchId?: string }>;
 }) {
+  const session = await requireSession("VIEW_DASHBOARD");
   const { branchId } = await searchParams;
-
-  const branchFilter = branchId && branchId !== "ALL" ? { branchId } : {};
+  const scopedBranchId = getEffectiveBranchId(session, branchId);
+  const branchFilter = scopedBranchId ? { branchId: scopedBranchId } : {};
 
   // Fetch KPI data
   const totalRooms = await prisma.room.count({ where: { isActive: true, ...branchFilter } });
@@ -62,11 +64,12 @@ export default async function DashboardHomePage({
   });
   const totalRevenue = totalPayments._sum.amount || 0;
 
-  // Fetch recent activity audit logs
+  // Fetch recent activity audit logs (omit passwordHash)
   const activityLogs = await prisma.auditLog.findMany({
+    where: scopedBranchId ? { staff: { branchId: scopedBranchId } } : {},
     take: 6,
     orderBy: { createdAt: "desc" },
-    include: { staff: true },
+    include: { staff: { select: { id: true, name: true, role: true } } },
   });
 
   // Fetch upcoming check-ins

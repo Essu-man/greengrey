@@ -15,9 +15,15 @@ interface BranchOption {
 
 interface HeroProps {
   branches: BranchOption[];
+  heroTitle?: string;
+  heroSubtitle?: string;
 }
 
-export default function Hero({ branches = [] }: HeroProps) {
+export default function Hero({
+  branches = [],
+  heroTitle = "Stay Comfortably. Experience GreenGray.",
+  heroSubtitle = "Discover curated tranquility, high-speed connectivity, and warm hospitality across Kumasi & Kwabenya (Accra).",
+}: HeroProps) {
   const [selectedBranch, setSelectedBranch] = useState(branches[0]?.id || "");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
@@ -50,7 +56,7 @@ export default function Hero({ branches = [] }: HeroProps) {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#B79A68] text-xs font-semibold uppercase tracking-widest mb-6"
         >
           <span className="w-2 h-2 rounded-full bg-[#B79A68] animate-pulse" />
-          Bespoke Luxury Across Two Accra Locations
+          Boutique Hospitality in Kumasi &amp; Kwabenya (Accra)
         </motion.div>
 
         <motion.h1
@@ -59,9 +65,8 @@ export default function Hero({ branches = [] }: HeroProps) {
           transition={{ duration: 0.7, delay: 0.1 }}
           className="font-serif text-4xl sm:text-6xl md:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 max-w-4xl"
         >
-          Stay Comfortably. <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-[#F7F7F4] to-[#B79A68]">
-            Experience Green Gray.
+            {heroTitle}
           </span>
         </motion.h1>
 
@@ -71,7 +76,7 @@ export default function Hero({ branches = [] }: HeroProps) {
           transition={{ duration: 0.7, delay: 0.2 }}
           className="text-base sm:text-lg md:text-xl text-white/85 max-w-2xl font-light mb-10 leading-relaxed"
         >
-          Discover curated tranquility, high-speed connectivity, and warm hospitality in Cantonments & Ridge Hills.
+          {heroSubtitle}
         </motion.p>
 
         {/* Action Buttons */}

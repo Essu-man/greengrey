@@ -4,29 +4,60 @@ import Hero from "@/components/public/Hero";
 import BranchSection from "@/components/public/BranchSection";
 import RoomCard from "@/components/public/RoomCard";
 import Footer from "@/components/public/Footer";
-import { ShieldCheck, Wifi, Coffee, Sparkles, MapPin, Phone, Mail, Clock } from "lucide-react";
+import { ShieldCheck, Wifi, Coffee, Sparkles, Clock } from "lucide-react";
+import { getAllCmsContentMap } from "@/lib/actions/cmsActions";
+import { getSystemSettings } from "@/lib/actions/settingsActions";
 
 export const revalidate = 0; // Dynamic server fetching
 
 export default async function HomePage() {
-  const branches = await prisma.branch.findMany({
-    orderBy: { code: "asc" },
-  });
+  const [branches, rooms, cms, settings] = await Promise.all([
+    prisma.branch.findMany({
+      orderBy: { code: "asc" },
+      include: {
+        rooms: {
+          where: { isActive: true },
+          select: { basePrice: true },
+        },
+      },
+    }),
+    prisma.room.findMany({
+      where: { isActive: true },
+      include: { branch: true },
+      take: 6,
+      orderBy: { basePrice: "desc" },
+    }),
+    getAllCmsContentMap(),
+    getSystemSettings(),
+  ]);
 
-  const rooms = await prisma.room.findMany({
-    where: { isActive: true },
-    include: { branch: true },
-    take: 6,
-    orderBy: { basePrice: "desc" },
-  });
+  const heroTitle = cms.hero_title || "Stay Comfortably. Experience GreenGray.";
+  const heroSubtitle =
+    cms.hero_subtitle ||
+    "Discover curated tranquility, high-speed connectivity, and warm hospitality across Kumasi & Kwabenya (Accra).";
+  const aboutText =
+    cms.about_text ||
+    "GreenGray Guest House offers serene boutique accommodation across Kumasi and Kwabenya (Accra), tailored for business travelers, families, and weekend retreats.";
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#24332F] selection:bg-[#B79A68] selection:text-white">
       {/* Header */}
       <Header branches={branches} />
 
-      {/* Hero Section */}
-      <Hero branches={branches} />
+      {/* Hero Section (CMS-driven) */}
+      <Hero branches={branches} heroTitle={heroTitle} heroSubtitle={heroSubtitle} />
+
+      {/* About Banner (CMS-driven) */}
+      <section className="py-16 bg-white border-b border-[#E2E6E2]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#B79A68]">
+            About Green Gray
+          </span>
+          <p className="font-serif text-xl sm:text-2xl text-[#24332F] mt-4 leading-relaxed">
+            {aboutText}
+          </p>
+        </div>
+      </section>
 
       {/* Branch Showcase */}
       <BranchSection branches={branches} />
@@ -52,7 +83,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {rooms.map((room: any) => (
+            {rooms.map((room) => (
               <RoomCard key={room.id} room={room} />
             ))}
           </div>
@@ -118,7 +149,9 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
             <div>
-              <span className="text-xs uppercase tracking-widest text-[#B79A68] font-semibold">House Standards</span>
+              <span className="text-xs uppercase tracking-widest text-[#B79A68] font-semibold">
+                House Standards
+              </span>
               <h2 className="font-serif text-3xl font-bold mt-2 mb-4">Guest House Policies</h2>
               <p className="text-sm text-white/70 font-light leading-relaxed">
                 We enforce high standards of tranquility and comfort for every guest staying with us.
@@ -131,7 +164,8 @@ export default async function HomePage() {
                   <Clock className="w-4 h-4" /> Check-in & Check-out
                 </div>
                 <p className="text-xs text-white/80 leading-relaxed">
-                  Check-in starts at <strong>2:00 PM</strong>. Check-out is strictly until <strong>11:00 AM</strong> to allow deep cleaning for arriving guests.
+                  Check-in starts at <strong>{settings.checkInTime}</strong>. Check-out is strictly until{" "}
+                  <strong>{settings.checkOutTime}</strong> to allow deep cleaning for arriving guests.
                 </p>
               </div>
 
@@ -149,7 +183,7 @@ export default async function HomePage() {
       </section>
 
       {/* Footer */}
-      <Footer />
+      <Footer branches={branches} />
     </div>
   );
 }

@@ -28,7 +28,7 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
       <div className="pt-28 pb-16">
         <RoomDetailClient room={room} branches={branches} />
       </div>
-      <Footer />
+      <Footer branches={branches} />
     </div>
   );
 }

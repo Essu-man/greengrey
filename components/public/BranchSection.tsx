@@ -13,6 +13,7 @@ interface Branch {
   heroImage: string;
   description: string;
   amenities: string; // JSON
+  rooms?: { basePrice: number }[];
 }
 
 interface BranchSectionProps {
@@ -25,13 +26,13 @@ export default function BranchSection({ branches = [] }: BranchSectionProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="text-xs font-semibold uppercase tracking-widest text-[#B79A68] bg-[#EEF1EE] px-3.5 py-1.5 rounded-full border border-[#E2E6E2]">
-            Our Premier Locations
+            Our Locations
           </span>
           <h2 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-[#24332F] mt-4 mb-4">
-            Two Sanctuary Locations in Accra
+            Two Welcoming Branches in Ghana
           </h2>
           <p className="text-base sm:text-lg text-[#52635D] font-light">
-            Whether you require proximity to the international airport or peaceful elevation in Ridge Hills, Green Gray provides unmatched elegance.
+            Whether you are visiting the Ashanti Region at GreenGrey Guest House — Kumasi or staying in Northern Accra at GreenGray — Kwabenya, expect serene comfort every night.
           </p>
         </div>
 
@@ -107,7 +108,11 @@ export default function BranchSection({ branches = [] }: BranchSectionProps) {
                     <div>
                       <span className="text-xs text-[#52635D] block">Starting from</span>
                       <span className="font-serif text-2xl font-bold text-[#24332F]">
-                        GHS 450 <span className="text-xs font-sans font-normal text-[#52635D]">/ night</span>
+                        GHS{" "}
+                        {branch.rooms && branch.rooms.length > 0
+                          ? Math.min(...branch.rooms.map((r) => r.basePrice)).toLocaleString()
+                          : "420"}{" "}
+                        <span className="text-xs font-sans font-normal text-[#52635D]">/ night</span>
                       </span>
                     </div>
 

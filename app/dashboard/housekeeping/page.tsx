@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import HousekeepingClient from "@/components/dashboard/HousekeepingClient";
-import { cookies } from "next/headers";
+import { requireSession, getEffectiveBranchId } from "@/lib/auth/session";
 
 export const revalidate = 0;
 
@@ -9,12 +9,10 @@ export default async function HousekeepingPage({
 }: {
   searchParams: Promise<{ branchId?: string }>;
 }) {
+  const session = await requireSession("MANAGE_HOUSEKEEPING");
   const { branchId } = await searchParams;
-  const branchFilter = branchId && branchId !== "ALL" ? { branchId } : {};
-
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("gg_session")?.value;
-  const staff = sessionCookie ? JSON.parse(sessionCookie) : { id: "staff-1" };
+  const scopedBranchId = getEffectiveBranchId(session, branchId);
+  const branchFilter = scopedBranchId ? { branchId: scopedBranchId } : {};
 
   const rooms = await prisma.room.findMany({
     where: { isActive: true, ...branchFilter },
@@ -23,11 +21,11 @@ export default async function HousekeepingPage({
       housekeeping: {
         take: 1,
         orderBy: { createdAt: "desc" },
-        include: { staff: true },
+        include: { staff: { select: { id: true, name: true } } },
       },
     },
     orderBy: { roomNumber: "asc" },
   });
 
-  return <HousekeepingClient rooms={rooms} staffId={staff.id} />;
+  return <HousekeepingClient rooms={rooms} staffId={session.id} />;
 }

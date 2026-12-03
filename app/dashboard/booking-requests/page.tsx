@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import BookingRequestsClient from "@/components/dashboard/BookingRequestsClient";
-import { cookies } from "next/headers";
+import { requireSession, getEffectiveBranchId } from "@/lib/auth/session";
 
 export const revalidate = 0;
 
@@ -9,12 +9,10 @@ export default async function BookingRequestsPage({
 }: {
   searchParams: Promise<{ branchId?: string }>;
 }) {
+  const session = await requireSession("MANAGE_REQUESTS");
   const { branchId } = await searchParams;
-  const branchFilter = branchId && branchId !== "ALL" ? { branchId } : {};
-
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("gg_session")?.value;
-  const staff = sessionCookie ? JSON.parse(sessionCookie) : { id: "staff-1" };
+  const scopedBranchId = getEffectiveBranchId(session, branchId);
+  const branchFilter = scopedBranchId ? { branchId: scopedBranchId } : {};
 
   const requests = await prisma.bookingRequest.findMany({
     where: { ...branchFilter },
@@ -26,9 +24,15 @@ export default async function BookingRequestsPage({
   });
 
   const availableRooms = await prisma.room.findMany({
-    where: { isActive: true, status: "CLEAN" },
+    where: { isActive: true, status: "CLEAN", ...branchFilter },
     include: { branch: true },
   });
 
-  return <BookingRequestsClient requests={requests} availableRooms={availableRooms} staffId={staff.id} />;
+  return (
+    <BookingRequestsClient
+      requests={requests}
+      availableRooms={availableRooms}
+      staffId={session.id}
+    />
+  );
 }

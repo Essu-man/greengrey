@@ -1,8 +1,7 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { prisma } from "@/lib/db/prisma";
+import { requireSession } from "@/lib/auth/session";
 
 export const revalidate = 0;
 
@@ -11,27 +10,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("gg_session")?.value;
-
-  if (!sessionCookie) {
-    redirect("/login");
-  }
-
-  let session: {
-    id: string;
-    name: string;
-    email: string;
-    role: "FRONT_DESK" | "BRANCH_MANAGER" | "ADMIN";
-    branchId?: string | null;
-    branchName?: string;
-  };
-
-  try {
-    session = JSON.parse(sessionCookie);
-  } catch (e) {
-    redirect("/login");
-  }
+  const session = await requireSession("VIEW_DASHBOARD");
 
   const branches = await prisma.branch.findMany({
     select: { id: true, name: true, code: true },

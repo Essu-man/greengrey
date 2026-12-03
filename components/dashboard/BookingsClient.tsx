@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus, Search, Calendar, User, CheckCircle2, LogOut, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { checkInGuest, checkOutGuest, createWalkInBooking } from "@/lib/actions/bookingActions";
+import { checkInGuest, checkOutGuest, createWalkInBooking, cancelBooking, recordBookingPayment } from "@/lib/actions/bookingActions";
 import { addFolioItem } from "@/lib/actions/folioActions";
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,6 +21,7 @@ interface BookingItem {
   guest: { fullName: string; email: string; phone: string };
   room: { id: string; name: string; roomNumber: string };
   branch: { name: string };
+  payments?: { amount: number; status: string }[];
 }
 
 interface RoomItem {
@@ -66,11 +67,55 @@ export default function BookingsClient({
   const [walkInPaymentMethod, setWalkInPaymentMethod] = useState<"CASH" | "MOBILE_MONEY" | "CARD" | "OTHER">("CASH");
   const [walkInAmount, setWalkInAmount] = useState(500);
 
-  // Folio State
+  // Folio & Balance Settlement State
   const [selectedFolioBooking, setSelectedFolioBooking] = useState<BookingItem | null>(null);
   const [folioCategory, setFolioCategory] = useState<"LAUNDRY" | "AIRPORT_SHUTTLE" | "BREAKFAST" | "MINIBAR" | "OTHER">("LAUNDRY");
   const [folioDesc, setFolioDesc] = useState("");
   const [folioAmount, setFolioAmount] = useState(50);
+
+  // Settle Balance State
+  const [settleBooking, setSettleBooking] = useState<BookingItem | null>(null);
+  const [settleAmount, setSettleAmount] = useState(0);
+  const [settleMethod, setSettleMethod] = useState<"CASH" | "MOBILE_MONEY" | "CARD" | "OTHER">("CASH");
+  const [settleNotes, setSettleNotes] = useState("");
+
+  // Cancel Booking State
+  const [cancelTarget, setCancelTarget] = useState<BookingItem | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelMarkRefunded, setCancelMarkRefunded] = useState(false);
+
+  const getPaidAmount = (b: BookingItem) =>
+    (b.payments || [])
+      .filter((p) => p.status === "SUCCESSFUL")
+      .reduce((sum, p) => sum + p.amount, 0);
+
+  const handleRecordBalance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settleBooking || settleAmount <= 0) return;
+    setLoading(true);
+    await recordBookingPayment({
+      bookingId: settleBooking.id,
+      amount: settleAmount,
+      method: settleMethod,
+      notes: settleNotes,
+    });
+    setLoading(false);
+    setSettleBooking(null);
+    setSettleNotes("");
+    router.refresh();
+  };
+
+  const handleConfirmCancel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelTarget) return;
+    setLoading(true);
+    await cancelBooking(cancelTarget.id, cancelReason, cancelMarkRefunded);
+    setLoading(false);
+    setCancelTarget(null);
+    setCancelReason("");
+    setCancelMarkRefunded(false);
+    router.refresh();
+  };
 
   const handlePostFolio = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,28 +293,55 @@ export default function BookingsClient({
                         <span className="bg-[#ebf6f0] text-[#236940] border border-[#c3e8d2] px-2 py-0.5 rounded text-[10px] font-bold">
                           CHECKED IN
                         </span>
+                      ) : b.bookingStatus === "CANCELLED" ? (
+                        <span className="bg-[#fcf0f0] text-[#a33333] border border-[#f7c9c9] px-2 py-0.5 rounded text-[10px] font-bold">
+                          CANCELLED
+                        </span>
                       ) : (
                         <span className="bg-[#EEF1EE] text-[#52635D] border border-[#E2E6E2] px-2 py-0.5 rounded text-[10px] font-bold">
                           CHECKED OUT
                         </span>
                       )}
                     </td>
-                    <td className="p-4 text-right flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => setSelectedFolioBooking(b)}
-                        className="bg-[#EEF1EE] hover:bg-[#E2E6E2] text-[#24332F] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-[#E2E6E2]"
-                        title="Post Folio Add-on Charge"
-                      >
-                        + Folio
-                      </button>
-                      {b.bookingStatus === "CONFIRMED" && (
+                    <td className="p-4 text-right flex items-center justify-end gap-1.5 flex-wrap">
+                      {b.bookingStatus !== "CANCELLED" && (
                         <button
-                          onClick={() => handleCheckIn(b.id)}
-                          disabled={loading}
-                          className="bg-[#3F7D5A] hover:bg-[#2b593f] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                          onClick={() => setSelectedFolioBooking(b)}
+                          className="bg-[#EEF1EE] hover:bg-[#E2E6E2] text-[#24332F] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-[#E2E6E2]"
+                          title="Post Folio Add-on Charge"
                         >
-                          Check In
+                          + Folio
                         </button>
+                      )}
+                      {b.bookingStatus !== "CANCELLED" && b.totalAmount - getPaidAmount(b) > 0.01 && (
+                        <button
+                          onClick={() => {
+                            setSettleBooking(b);
+                            setSettleAmount(Math.round((b.totalAmount - getPaidAmount(b)) * 100) / 100);
+                          }}
+                          className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                          title="Record Balance Payment"
+                        >
+                          Pay Bal ({formatCurrency(b.totalAmount - getPaidAmount(b))})
+                        </button>
+                      )}
+                      {b.bookingStatus === "CONFIRMED" && (
+                        <>
+                          <button
+                            onClick={() => handleCheckIn(b.id)}
+                            disabled={loading}
+                            className="bg-[#3F7D5A] hover:bg-[#2b593f] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                          >
+                            Check In
+                          </button>
+                          <button
+                            onClick={() => setCancelTarget(b)}
+                            disabled={loading}
+                            className="bg-white hover:bg-red-50 text-[#B95757] border border-red-200 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        </>
                       )}
                       {b.bookingStatus === "CHECKED_IN" && (
                         <button
@@ -515,6 +587,138 @@ export default function BookingsClient({
                   className="flex-1 bg-[#24332F] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Post Folio Charge"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* SETTLE FOLIO / BALANCE PAYMENT MODAL */}
+      {settleBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div onClick={() => setSettleBooking(null)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full z-10 space-y-4 border border-[#E2E6E2] shadow-2xl">
+            <h3 className="font-serif text-xl font-bold text-[#24332F]">Record Balance Payment</h3>
+            <p className="text-xs text-[#52635D]">
+              Collect remaining folio/room balance for <strong>{settleBooking.bookingNumber}</strong> ({settleBooking.guest.fullName}).
+            </p>
+            <div className="bg-[#EEF1EE] p-3 rounded-xl text-xs space-y-1">
+              <div className="flex justify-between">
+                <span>Total Bill:</span>
+                <strong>{formatCurrency(settleBooking.totalAmount)}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Paid So Far:</span>
+                <strong>{formatCurrency(getPaidAmount(settleBooking))}</strong>
+              </div>
+              <div className="flex justify-between text-[#B95757] font-bold pt-1 border-t border-[#E2E6E2]">
+                <span>Balance Due:</span>
+                <span>{formatCurrency(Math.max(0, settleBooking.totalAmount - getPaidAmount(settleBooking)))}</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleRecordBalance} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold uppercase mb-1">Amount Collected (GHS) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  value={settleAmount}
+                  onChange={(e) => setSettleAmount(Number(e.target.value))}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block font-semibold uppercase mb-1">Payment Method</label>
+                <Select value={settleMethod} onValueChange={(val: "CASH" | "MOBILE_MONEY" | "CARD" | "OTHER") => setSettleMethod(val)}>
+                  <SelectTrigger className="w-full bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl text-xs font-medium">
+                    <SelectValue placeholder="Select Method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CASH">Cash</SelectItem>
+                    <SelectItem value="MOBILE_MONEY">Mobile Money (MoMo)</SelectItem>
+                    <SelectItem value="CARD">Card POS</SelectItem>
+                    <SelectItem value="OTHER">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="block font-semibold uppercase mb-1">Notes (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Settled laundry & breakfast at checkout"
+                  value={settleNotes}
+                  onChange={(e) => setSettleNotes(e.target.value)}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSettleBooking(null)}
+                  className="flex-1 bg-[#EEF1EE] text-[#24332F] py-3 rounded-xl font-semibold text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-[#24332F] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Record Payment"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CANCEL BOOKING MODAL */}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div onClick={() => setCancelTarget(null)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full z-10 space-y-4 border border-red-200 shadow-2xl">
+            <h3 className="font-serif text-xl font-bold text-[#B95757]">Cancel Booking</h3>
+            <p className="text-xs text-[#52635D]">
+              Cancel reservation <strong>{cancelTarget.bookingNumber}</strong> for {cancelTarget.guest.fullName}? This frees the room dates and notifies the guest via email.
+            </p>
+            <form onSubmit={handleConfirmCancel} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold uppercase mb-1">Cancellation Reason</label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Guest requested cancellation 48+ hours prior to check-in"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl"
+                />
+              </div>
+              <label className="flex items-center gap-2 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cancelMarkRefunded}
+                  onChange={(e) => setCancelMarkRefunded(e.target.checked)}
+                  className="w-4 h-4 accent-[#B95757] rounded"
+                />
+                Mark associated payment(s) as REFUNDED
+              </label>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCancelTarget(null)}
+                  className="flex-1 bg-[#EEF1EE] text-[#24332F] py-3 rounded-xl font-semibold text-xs"
+                >
+                  Keep Booking
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-[#B95757] hover:bg-[#993f3f] text-white py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Cancellation"}
                 </button>
               </div>
             </form>

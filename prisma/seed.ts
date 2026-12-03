@@ -1,12 +1,17 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding Green Gray Guest House database...");
 
-  // Clean existing tables
+  // Clean existing tables in strict foreign-key dependency order
+  await prisma.folioItem.deleteMany();
   await prisma.housekeepingLog.deleteMany();
+  await prisma.auditLog.deleteMany();
+  await prisma.nightAudit.deleteMany();
+  await prisma.pricingRule.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.bookingRequest.deleteMany();
@@ -19,20 +24,20 @@ async function main() {
   // 1. Create Branches
   const branch1 = await prisma.branch.create({
     data: {
-      code: "GG-BRANCH-1",
-      name: "Green Gray — Airport City",
-      location: "Airport Residential Area, Accra",
-      address: "14 Liberation Road, Cantonments, Accra",
-      phone: "+233 24 123 4567",
-      email: "airport@greengrayguesthouse.com",
+      code: "GG-KUMASI",
+      name: "GreenGrey Guest House — Kumasi",
+      location: "Kumasi, Ashanti Region",
+      address: "Kumasi, Ashanti Region, Ghana",
+      phone: "+233 24 000 0001",
+      email: "kumasi@greengrayguesthouse.com",
       heroImage: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      description: "Our flagship location situated in the serene heart of Airport Residential Area. Designed with high-end modern aesthetic, private garden lounges, and bespoke luxury rooms.",
-      amenities: JSON.stringify(["High-Speed Wi-Fi", "Swimming Pool", "24/7 Security", "Complimentary Breakfast", "Airport Shuttle", "Smart TV & Netflix", "Private Balcony"]),
+      description: "Our serene Kumasi sanctuary in the heart of the Ashanti Region. Thoughtfully designed with warm modern interiors, tranquil courtyard spaces, and attentive hospitality for business and leisure stays.",
+      amenities: JSON.stringify(["High-Speed Wi-Fi", "24/7 Security", "Complimentary Breakfast", "Air Conditioning", "Smart TV", "Private Parking", "Garden Lounge"]),
       policies: JSON.stringify([
         "Check-in: 2:00 PM | Check-out: 11:00 AM",
         "No smoking inside room premises",
-        "Government ID required at check-in",
-        "Free cancellation up to 48 hours before check-in"
+        "Valid government-issued ID required at check-in",
+        "Free cancellation up to 48 hours before check-in",
       ]),
       checkInTime: "14:00",
       checkOutTime: "11:00",
@@ -41,19 +46,19 @@ async function main() {
 
   const branch2 = await prisma.branch.create({
     data: {
-      code: "GG-BRANCH-2",
-      name: "Green Gray — Ridge Serene",
-      location: "Ridge Hills, Accra",
-      address: "8 Independence Avenue, Ridge, Accra",
-      phone: "+233 20 987 6543",
-      email: "ridge@greengrayguesthouse.com",
+      code: "GG-KWABENYA",
+      name: "GreenGray — Kwabenya (Accra)",
+      location: "Kwabenya, Accra",
+      address: "Kwabenya, Greater Accra, Ghana",
+      phone: "+233 20 000 0002",
+      email: "kwabenya@greengrayguesthouse.com",
       heroImage: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80",
-      description: "A tranquil sanctuary nestled in Ridge, offering panoramic city skyline views, private meeting lounges, and peaceful executive suites tailored for business & relaxation.",
-      amenities: JSON.stringify(["Sky Terrace Bar", "High-Speed Wi-Fi", "Executive Business Lounge", "24/7 Room Service", "Private Parking", "Mini Bar"]),
+      description: "A peaceful boutique retreat in Kwabenya, Accra, offering calm residential surroundings, spacious modern rooms, reliable high-speed Wi-Fi, and easy access to Northern Accra and Legon.",
+      amenities: JSON.stringify(["High-Speed Wi-Fi", "24/7 Security", "24/7 Front Desk", "Private Parking", "Smart TV", "Workspace & Lounge"]),
       policies: JSON.stringify([
         "Check-in: 2:00 PM | Check-out: 11:00 AM",
         "Quiet hours from 10:00 PM",
-        "Valid Credit Card or MoMo required for incidental deposit"
+        "Valid government-issued ID required at check-in",
       ]),
       checkInTime: "14:00",
       checkOutTime: "11:00",
@@ -74,7 +79,7 @@ async function main() {
         amenities: JSON.stringify(["King Bed", "Private Terrace", "Rainfall Shower", "Smart TV", "Mini Fridge", "Work Desk"]),
         photos: JSON.stringify([
           "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
-          "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
         ]),
         status: "CLEAN",
         isActive: true,
@@ -91,7 +96,7 @@ async function main() {
         description: "Premium corner suite with panoramic balcony, workstation, complimentary espresso bar, and soaking tub.",
         amenities: JSON.stringify(["King Bed", "Balcony", "Soaking Tub", "Nespresso Machine", "High-Speed Wi-Fi"]),
         photos: JSON.stringify([
-          "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
         ]),
         status: "CLEAN",
         isActive: true,
@@ -108,7 +113,7 @@ async function main() {
         description: "Cozy minimalist room designed for effortless comfort with plush queen bed, ambient warm lighting, and sleek work counter.",
         amenities: JSON.stringify(["Queen Bed", "Ensuite Bath", "AC", "Smart TV"]),
         photos: JSON.stringify([
-          "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80",
         ]),
         status: "CLEAN",
         isActive: true,
@@ -125,7 +130,7 @@ async function main() {
         description: "The pinnacle of Green Gray luxury. Features dual master suites, private lounge area, personal butler service, and rooftop jacuzzi access.",
         amenities: JSON.stringify(["2 Master Bedrooms", "Private Living Room", "Roof Jacuzzi", "Butler Service", "Full Kitchenette"]),
         photos: JSON.stringify([
-          "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",
         ]),
         status: "CLEAN",
         isActive: true,
@@ -133,20 +138,20 @@ async function main() {
     }),
   ]);
 
-  // 3. Create Rooms for Branch 2
-  const roomsBranch2 = await Promise.all([
+  // 3. Create Rooms for Branch 2 (Kwabenya, Accra)
+  await Promise.all([
     prisma.room.create({
       data: {
         branchId: branch2.id,
         roomNumber: "201",
-        name: "Ridge Valley Deluxe",
+        name: "Kwabenya Deluxe Room",
         type: "DELUXE",
         basePrice: 580.0,
         capacity: 2,
-        description: "Elegant green-tinted interior design overlooking the serenity of Ridge. High ceilings, plush linens, and workstation.",
-        amenities: JSON.stringify(["King Bed", "City View", "Workstation", "Smart TV", "Safe"]),
+        description: "Elegant modern room in Kwabenya with calm residential views, plush bedding, air conditioning, and a dedicated workstation.",
+        amenities: JSON.stringify(["King Bed", "Workstation", "Smart TV", "AC", "Safe"]),
         photos: JSON.stringify([
-          "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80",
         ]),
         status: "CLEAN",
         isActive: true,
@@ -163,9 +168,9 @@ async function main() {
         description: "Upper floor suite with floor-to-ceiling windows, deep soaking bathtub, and evening wine pairing service.",
         amenities: JSON.stringify(["King Bed", "Floor-to-Ceiling Windows", "Deep Tub", "Wine Bar"]),
         photos: JSON.stringify([
-          "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
         ]),
-        status: "DIRTY", // Initial state dirty for housekeeping board demo
+        status: "DIRTY",
         isActive: true,
       },
     }),
@@ -180,7 +185,7 @@ async function main() {
         description: "Peaceful quiet-wing room designed for optimal sleep and restful stays.",
         amenities: JSON.stringify(["Queen Bed", "Soundproof Windows", "Ensuite Bath"]),
         photos: JSON.stringify([
-          "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80"
+          "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80",
         ]),
         status: "CLEAN",
         isActive: true,
@@ -188,34 +193,43 @@ async function main() {
     }),
   ]);
 
-  // 4. Create Staff Accounts
+  // 4. Create Staff Accounts with bcrypt-hashed passwords
+  const [adminHash, managerHash, frontDeskHash] = await Promise.all([
+    bcrypt.hash("admin123", 10),
+    bcrypt.hash("manager123", 10),
+    bcrypt.hash("frontdesk123", 10),
+  ]);
+
+  const adminStaff = await prisma.staff.create({
+    data: {
+      name: "Emmanuel Admin",
+      email: "admin@greengray.com",
+      passwordHash: adminHash,
+      role: "ADMIN",
+      branchId: null,
+    },
+  });
+
   await prisma.staff.createMany({
     data: [
       {
-        name: "Emmanuel Admin",
-        email: "admin@greengray.com",
-        passwordHash: "admin123", // In production hash with bcrypt
-        role: "ADMIN",
-        branchId: null, // Admin access all branches
-      },
-      {
         name: "Ama Mensah",
         email: "manager1@greengray.com",
-        passwordHash: "manager123",
+        passwordHash: managerHash,
         role: "BRANCH_MANAGER",
         branchId: branch1.id,
       },
       {
         name: "Kofi Owusu",
         email: "frontdesk1@greengray.com",
-        passwordHash: "frontdesk123",
+        passwordHash: frontDeskHash,
         role: "FRONT_DESK",
         branchId: branch1.id,
       },
       {
         name: "Abena Serwaa",
         email: "frontdesk2@greengray.com",
-        passwordHash: "frontdesk123",
+        passwordHash: frontDeskHash,
         role: "FRONT_DESK",
         branchId: branch2.id,
       },
@@ -241,22 +255,20 @@ async function main() {
     },
   });
 
-  // Create a pending request
-  const request1 = await prisma.bookingRequest.create({
+  await prisma.bookingRequest.create({
     data: {
       requestNumber: "REQ-2026-001",
       guestId: guest2.id,
       branchId: branch1.id,
       roomType: "DELUXE",
-      checkInDate: new Date("2026-09-15"),
-      checkOutDate: new Date("2026-09-18"),
+      checkInDate: new Date("2026-12-15"),
+      checkOutDate: new Date("2026-12-18"),
       guestsCount: 2,
       totalAmount: 1950.0,
       status: "PENDING",
     },
   });
 
-  // Create an approved request & confirmed booking
   const today = new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
@@ -272,7 +284,7 @@ async function main() {
       checkInDate: tomorrow,
       checkOutDate: nextThreeDays,
       guestsCount: 2,
-      totalAmount: 1300.0,
+      totalAmount: 1530.0, // 1300 room + 230 folio items
       paymentStatus: "SUCCESSFUL",
       bookingStatus: "CONFIRMED",
       bookingSource: "ONLINE",
@@ -306,15 +318,15 @@ async function main() {
       },
       {
         branchId: branch2.id,
-        name: "Ridge Serene Peak Season (+20%)",
-        multiplier: 1.20,
+        name: "Kwabenya Peak Season (+20%)",
+        multiplier: 1.2,
         weekendOnly: false,
         isActive: true,
       },
     ],
   });
 
-  // 7. Seed Folio Add-on Items
+  // 7. Seed Folio Add-on Items (using real adminStaff.id)
   await prisma.folioItem.createMany({
     data: [
       {
@@ -322,14 +334,14 @@ async function main() {
         description: "Airport Executive Shuttle Service",
         category: "AIRPORT_SHUTTLE",
         amount: 150.0,
-        staffId: "staff-1",
+        staffId: adminStaff.id,
       },
       {
         bookingId: booking1.id,
         description: "Express Laundry & Dry Cleaning",
         category: "LAUNDRY",
         amount: 80.0,
-        staffId: "staff-1",
+        staffId: adminStaff.id,
       },
     ],
   });
@@ -349,29 +361,35 @@ async function main() {
       paystackTotal: 1300.0,
       occupiedRooms: 3,
       totalRooms: 4,
-      auditedByStaffId: (await prisma.staff.findFirst({ where: { role: "ADMIN" } }))!.id,
+      auditedByStaffId: adminStaff.id,
       notes: "Night audit balanced cleanly. Cash drawer verified by Emmanuel.",
     },
   });
 
-  // 9. Seed CMS Initial Content
+  // 9. Seed CMS Initial Content & System Settings
   await prisma.cmsContent.createMany({
     data: [
       {
         key: "hero_title",
         section: "HERO",
-        content: "Stay Comfortably. Experience Green Gray.",
+        content: "Stay Comfortably. Experience GreenGray.",
       },
       {
         key: "hero_subtitle",
         section: "HERO",
-        content: "Bespoke hospitality and serene comfort across our premier locations in Airport City & Ridge Hills, Accra.",
+        content:
+          "Warm boutique hospitality and serene comfort across our two locations: GreenGrey Guest House — Kumasi and GreenGray — Kwabenya (Accra).",
       },
       {
         key: "about_text",
         section: "ABOUT",
-        content: "Green Gray Guest House offers luxury boutique accommodation tailored for discerning business executives and international travelers.",
+        content:
+          "GreenGray Guest House offers serene, modern boutique accommodation across Kumasi and Kwabenya (Accra), tailored for business travelers, families, and weekend retreats.",
       },
+      { key: "setting_currency", section: "SETTINGS", content: "GHS" },
+      { key: "setting_check_in_time", section: "SETTINGS", content: "14:00" },
+      { key: "setting_check_out_time", section: "SETTINGS", content: "11:00" },
+      { key: "setting_auto_email", section: "SETTINGS", content: "true" },
     ],
   });
 

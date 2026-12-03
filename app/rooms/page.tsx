@@ -30,7 +30,7 @@ export default async function RoomsPage() {
             Browse Accommodations
           </h1>
           <p className="text-sm sm:text-base text-white/80 font-light max-w-xl mx-auto">
-            Choose from classic standard rooms to penthouse luxury suites across our Cantonments and Ridge locations.
+            Choose from classic standard rooms to executive suites across GreenGrey Guest House — Kumasi and GreenGray — Kwabenya (Accra).
           </p>
         </div>
       </div>
@@ -40,7 +40,7 @@ export default async function RoomsPage() {
         <RoomDirectoryClient initialRooms={rooms} branches={branches} />
       </div>
 
-      <Footer />
+      <Footer branches={branches} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import BookingsClient from "@/components/dashboard/BookingsClient";
-import { cookies } from "next/headers";
+import { requireSession, getEffectiveBranchId } from "@/lib/auth/session";
 
 export const revalidate = 0;
 
@@ -9,12 +9,10 @@ export default async function BookingsPage({
 }: {
   searchParams: Promise<{ branchId?: string }>;
 }) {
+  const session = await requireSession("MANAGE_BOOKINGS");
   const { branchId } = await searchParams;
-  const branchFilter = branchId && branchId !== "ALL" ? { branchId } : {};
-
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("gg_session")?.value;
-  const staff = sessionCookie ? JSON.parse(sessionCookie) : { id: "staff-1" };
+  const scopedBranchId = getEffectiveBranchId(session, branchId);
+  const branchFilter = scopedBranchId ? { branchId: scopedBranchId } : {};
 
   const bookings = await prisma.booking.findMany({
     where: { ...branchFilter },
@@ -28,11 +26,12 @@ export default async function BookingsPage({
   });
 
   const availableRooms = await prisma.room.findMany({
-    where: { isActive: true, status: "CLEAN" },
+    where: { isActive: true, status: "CLEAN", ...branchFilter },
     include: { branch: true },
   });
 
   const branches = await prisma.branch.findMany({
+    where: scopedBranchId ? { id: scopedBranchId } : {},
     select: { id: true, name: true },
   });
 
@@ -41,7 +40,7 @@ export default async function BookingsPage({
       bookings={bookings}
       availableRooms={availableRooms}
       branches={branches}
-      staffId={staff.id}
+      staffId={session.id}
     />
   );
 }

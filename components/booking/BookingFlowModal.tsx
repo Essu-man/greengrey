@@ -1,11 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Calendar, User, CheckCircle, ShieldCheck, ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { X, CheckCircle, ArrowRight, ArrowLeft, Loader2, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { createBookingRequest } from "@/lib/actions/bookingActions";
+import {
+  getBranchCategoryRates,
+  getBookingQuote,
+  type BranchCategoryRate,
+} from "@/lib/actions/publicBookingActions";
 import { formatCurrency } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { RoomType } from "@/lib/types";
 
 interface BranchOption {
   id: string;
@@ -22,6 +29,23 @@ interface BookingFlowModalProps {
   branches?: BranchOption[];
 }
 
+const CATEGORY_LABELS: Record<RoomType, string> = {
+  STANDARD: "Standard Classic Room",
+  DELUXE: "Deluxe Suite",
+  EXECUTIVE: "Executive King Suite",
+  SUITE: "Presidential Suite",
+};
+
+function defaultCheckIn(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
+function defaultCheckOut(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 2);
+  return d.toISOString().split("T")[0];
+}
+
 export default function BookingFlowModal({
   isOpen,
   onClose,
@@ -33,16 +57,21 @@ export default function BookingFlowModal({
 }: BookingFlowModalProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Step 1: Stay Details
   const [branchId, setBranchId] = useState(initialBranchId || branches[0]?.id || "");
-  const [roomType, setRoomType] = useState<"STANDARD" | "DELUXE" | "EXECUTIVE" | "SUITE">("DELUXE");
-  const [checkInDate, setCheckInDate] = useState(initialCheckIn || new Date().toISOString().split("T")[0]);
-
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 2);
-  const [checkOutDate, setCheckOutDate] = useState(initialCheckOut || tomorrow.toISOString().split("T")[0]);
+  const [roomType, setRoomType] = useState<RoomType>("DELUXE");
+  const [checkInDate, setCheckInDate] = useState(initialCheckIn || defaultCheckIn());
+  const [checkOutDate, setCheckOutDate] = useState(initialCheckOut || defaultCheckOut());
   const [guestsCount, setGuestsCount] = useState(initialGuests);
+
+  // Dynamic rates & quote from server
+  const [branchRates, setBranchRates] = useState<BranchCategoryRate[]>([]);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteTotal, setQuoteTotal] = useState<number | null>(null);
+  const [quoteNights, setQuoteNights] = useState<number>(2);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
 
   // Step 2: Guest Details
   const [fullName, setFullName] = useState("");
@@ -51,32 +80,97 @@ export default function BookingFlowModal({
 
   // Result state
   const [resultNumber, setResultNumber] = useState<string | null>(null);
+  const [resultRequestId, setResultRequestId] = useState<string | null>(null);
 
-  const calculateTotal = () => {
-    const start = new Date(checkInDate);
-    const end = new Date(checkOutDate);
-    const nights = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 3600 * 24)));
-    const rates = { STANDARD: 450, DELUXE: 650, EXECUTIVE: 850, SUITE: 1250 };
-    return {
-      nights,
-      rate: rates[roomType],
-      total: rates[roomType] * nights,
+  // Sync initial props whenever modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setError(null);
+      if (initialBranchId) setBranchId(initialBranchId);
+      else if (!branchId && branches[0]?.id) setBranchId(branches[0].id);
+      if (initialCheckIn) setCheckInDate(initialCheckIn);
+      if (initialCheckOut) setCheckOutDate(initialCheckOut);
+      if (initialGuests) setGuestsCount(initialGuests);
+    }
+  }, [isOpen, initialBranchId, initialCheckIn, initialCheckOut, initialGuests, branches]);
+
+  // Load available categories & base prices for selected branch
+  useEffect(() => {
+    if (!isOpen || !branchId) return;
+    let active = true;
+    getBranchCategoryRates(branchId).then((rates) => {
+      if (!active) return;
+      setBranchRates(rates);
+      if (rates.length > 0 && !rates.some((r) => r.roomType === roomType)) {
+        setRoomType(rates[0].roomType);
+      }
+    });
+    return () => {
+      active = false;
     };
-  };
+  }, [isOpen, branchId]);
+
+  // Compute live server quote (includes dynamic pricing rules)
+  useEffect(() => {
+    if (!isOpen || !branchId || !checkInDate || !checkOutDate) return;
+    let active = true;
+    setQuoteLoading(true);
+    setQuoteError(null);
+
+    getBookingQuote({
+      branchId,
+      roomType,
+      checkInDate,
+      checkOutDate,
+    }).then((res) => {
+      if (!active) return;
+      setQuoteLoading(false);
+      if (res.success && typeof res.totalAmount === "number") {
+        setQuoteTotal(res.totalAmount);
+        setQuoteNights(res.nights || 1);
+        setQuoteError(null);
+      } else {
+        setQuoteTotal(null);
+        setQuoteError(res.error || "Unable to calculate rate for selected dates");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, branchId, roomType, checkInDate, checkOutDate]);
 
   const handleNextStep1 = (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    if (!branchId) {
+      setError("Please select a branch.");
+      return;
+    }
+    if (new Date(checkOutDate) <= new Date(checkInDate)) {
+      setError("Check-out date must be after check-in date.");
+      return;
+    }
+    if (quoteError) {
+      setError(quoteError);
+      return;
+    }
     setStep(2);
   };
 
   const handleNextStep2 = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !email || !phone) return;
+    setError(null);
+    if (!fullName.trim() || !email.trim() || !phone.trim()) {
+      setError("Please complete all required guest contact fields.");
+      return;
+    }
     setStep(3);
   };
 
   const handleSubmitRequest = async () => {
     setLoading(true);
+    setError(null);
     const res = await createBookingRequest({
       branchId,
       roomType,
@@ -91,18 +185,24 @@ export default function BookingFlowModal({
 
     if (res.success && res.requestNumber) {
       setResultNumber(res.requestNumber);
+      setResultRequestId(res.requestId || null);
+    } else {
+      setError(res.error || "Failed to submit reservation request. Please review your details.");
     }
   };
 
   const handleResetAndClose = () => {
     setStep(1);
+    setError(null);
     setResultNumber(null);
+    setResultRequestId(null);
     onClose();
   };
 
   if (!isOpen) return null;
 
-  const { nights, rate, total } = calculateTotal();
+  const selectedBranchName = branches.find((b) => b.id === branchId)?.name || "Selected Branch";
+  const todayStr = new Date().toISOString().split("T")[0];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
@@ -120,13 +220,13 @@ export default function BookingFlowModal({
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden z-10 border border-[#E2E6E2]"
+        className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden z-10 border border-[#E2E6E2] max-h-[90vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="bg-[#24332F] text-white p-6 flex items-center justify-between">
           <div>
             <span className="text-xs uppercase tracking-widest text-[#B79A68] font-semibold">
-              Green Gray Guest House
+              GreenGray Guest House
             </span>
             <h3 className="font-serif text-xl font-bold">
               {resultNumber ? "Reservation Request Submitted" : "Book Your Stay"}
@@ -135,6 +235,7 @@ export default function BookingFlowModal({
           <button
             onClick={handleResetAndClose}
             className="p-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -147,12 +248,18 @@ export default function BookingFlowModal({
             <span>→</span>
             <span className={step === 2 ? "text-[#24332F] font-bold" : ""}>2. Guest Contact</span>
             <span>→</span>
-            <span className={step === 3 ? "text-[#24332F] font-bold" : ""}>3. Review & Submit</span>
+            <span className={step === 3 ? "text-[#24332F] font-bold" : ""}>3. Review &amp; Submit</span>
           </div>
         )}
 
         {/* Form Body */}
         <div className="p-6">
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 text-red-700 text-xs rounded-xl border border-red-200 font-medium">
+              {error}
+            </div>
+          )}
+
           {resultNumber ? (
             /* Success Request Screen */
             <div className="text-center py-6 space-y-4">
@@ -163,7 +270,9 @@ export default function BookingFlowModal({
                 Request #{resultNumber}
               </h4>
               <p className="text-sm text-[#52635D] max-w-md mx-auto">
-                Your reservation request has been received! Our front desk staff will review availability and send payment instructions to <strong>{email}</strong>.
+                Your reservation request has been received! Our front desk staff at{" "}
+                <strong>{selectedBranchName}</strong> will review availability and send updates to{" "}
+                <strong>{email}</strong>.
               </p>
 
               <div className="bg-[#EEF1EE] p-4 rounded-xl border border-[#E2E6E2] text-left text-xs space-y-2 text-[#24332F]">
@@ -175,18 +284,31 @@ export default function BookingFlowModal({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#52635D]">Dates:</span>
-                  <span className="font-medium">{checkInDate} to {checkOutDate} ({nights} nights)</span>
+                  <span className="font-medium">
+                    {checkInDate} to {checkOutDate} ({quoteNights} nights)
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#52635D]">Estimated Total:</span>
-                  <span className="font-bold text-sm">{formatCurrency(total)}</span>
-                </div>
+                {quoteTotal !== null && (
+                  <div className="flex justify-between">
+                    <span className="text-[#52635D]">Estimated Total:</span>
+                    <span className="font-bold text-sm">{formatCurrency(quoteTotal)}</span>
+                  </div>
+                )}
               </div>
 
-              <div className="pt-4">
+              <div className="pt-4 flex flex-col sm:flex-row gap-3">
+                {resultRequestId && (
+                  <Link
+                    href={`/booking/status/${resultRequestId}`}
+                    onClick={handleResetAndClose}
+                    className="flex-1 bg-[#B79A68] hover:bg-[#a18655] text-[#1c1917] py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                  >
+                    Track Request Status <ExternalLink className="w-4 h-4" />
+                  </Link>
+                )}
                 <button
                   onClick={handleResetAndClose}
-                  className="w-full bg-[#24332F] text-white py-3 rounded-xl font-bold hover:bg-[#1b2724] transition-colors"
+                  className="flex-1 bg-[#24332F] text-white py-3 rounded-xl font-bold text-sm hover:bg-[#1b2724] transition-colors"
                 >
                   Done
                 </button>
@@ -217,15 +339,25 @@ export default function BookingFlowModal({
                 <label className="block text-xs font-semibold text-[#24332F] uppercase mb-1">
                   Room Category
                 </label>
-                <Select value={roomType} onValueChange={(val: any) => setRoomType(val)}>
+                <Select value={roomType} onValueChange={(val) => setRoomType(val as RoomType)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Room Category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="STANDARD">Standard Classic Room — GHS 450 / night</SelectItem>
-                    <SelectItem value="DELUXE">Deluxe Suite — GHS 650 / night</SelectItem>
-                    <SelectItem value="EXECUTIVE">Executive King Suite — GHS 850 / night</SelectItem>
-                    <SelectItem value="SUITE">Presidential Penthouse Suite — GHS 1,250 / night</SelectItem>
+                    {branchRates.length > 0 ? (
+                      branchRates.map((item) => (
+                        <SelectItem key={item.roomType} value={item.roomType}>
+                          {CATEGORY_LABELS[item.roomType]} — from {formatCurrency(item.basePrice)} / night
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <>
+                        <SelectItem value="STANDARD">Standard Classic Room</SelectItem>
+                        <SelectItem value="DELUXE">Deluxe Suite</SelectItem>
+                        <SelectItem value="EXECUTIVE">Executive King Suite</SelectItem>
+                        <SelectItem value="SUITE">Presidential Suite</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -237,6 +369,7 @@ export default function BookingFlowModal({
                   </label>
                   <input
                     type="date"
+                    min={todayStr}
                     value={checkInDate}
                     onChange={(e) => setCheckInDate(e.target.value)}
                     className="w-full p-3 rounded-xl border border-[#E2E6E2] bg-[#F7F7F4] text-sm text-[#24332F] font-medium"
@@ -249,6 +382,7 @@ export default function BookingFlowModal({
                   </label>
                   <input
                     type="date"
+                    min={checkInDate || todayStr}
                     value={checkOutDate}
                     onChange={(e) => setCheckOutDate(e.target.value)}
                     className="w-full p-3 rounded-xl border border-[#E2E6E2] bg-[#F7F7F4] text-sm text-[#24332F] font-medium"
@@ -261,7 +395,7 @@ export default function BookingFlowModal({
                 <label className="block text-xs font-semibold text-[#24332F] uppercase mb-1">
                   Number of Guests
                 </label>
-                <Select value={guestsCount.toString()} onValueChange={(val) => setGuestsCount(parseInt(val))}>
+                <Select value={guestsCount.toString()} onValueChange={(val) => setGuestsCount(parseInt(val, 10))}>
                   <SelectTrigger>
                     <SelectValue placeholder="Number of Guests" />
                   </SelectTrigger>
@@ -274,7 +408,21 @@ export default function BookingFlowModal({
                 </Select>
               </div>
 
-              <div className="pt-4">
+              {/* Live Quote Preview */}
+              <div className="bg-[#EEF1EE] p-3.5 rounded-xl border border-[#E2E6E2] flex items-center justify-between text-xs">
+                <span className="text-[#52635D] font-medium">
+                  Estimated Total ({quoteNights} {quoteNights === 1 ? "night" : "nights"})
+                </span>
+                <span className="font-serif font-bold text-base text-[#24332F]">
+                  {quoteLoading
+                    ? "Calculating..."
+                    : quoteTotal !== null
+                      ? formatCurrency(quoteTotal)
+                      : "—"}
+                </span>
+              </div>
+
+              <div className="pt-2">
                 <button
                   type="submit"
                   className="w-full bg-[#B79A68] hover:bg-[#a18655] text-[#1c1917] py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-md"
@@ -351,12 +499,18 @@ export default function BookingFlowModal({
               <div className="bg-[#EEF1EE] p-4 rounded-xl border border-[#E2E6E2] text-xs space-y-2 text-[#24332F]">
                 <div className="font-bold uppercase text-[11px] text-[#52635D]">Stay Overview</div>
                 <div className="flex justify-between">
-                  <span>Room Type:</span>
-                  <span className="font-semibold">{roomType}</span>
+                  <span>Branch:</span>
+                  <span className="font-semibold">{selectedBranchName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Room Category:</span>
+                  <span className="font-semibold">{CATEGORY_LABELS[roomType]}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Stay Duration:</span>
-                  <span className="font-semibold">{checkInDate} to {checkOutDate} ({nights} nights)</span>
+                  <span className="font-semibold">
+                    {checkInDate} to {checkOutDate} ({quoteNights} nights)
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Guests:</span>
@@ -364,7 +518,9 @@ export default function BookingFlowModal({
                 </div>
                 <div className="pt-2 border-t border-[#E2E6E2] flex justify-between text-sm">
                   <span className="font-bold">Estimated Total:</span>
-                  <span className="font-serif font-bold text-[#24332F]">{formatCurrency(total)}</span>
+                  <span className="font-serif font-bold text-[#24332F]">
+                    {quoteTotal !== null ? formatCurrency(quoteTotal) : "Calculated on submit"}
+                  </span>
                 </div>
               </div>
 
@@ -376,7 +532,7 @@ export default function BookingFlowModal({
               </div>
 
               <p className="text-[11px] text-[#52635D] leading-tight">
-                * Note: Submitting this form sends a <strong>Pending Request</strong> to staff. Once approved, you will receive an email link to complete Paystack payment to confirm your booking.
+                * Note: Submitting this form sends a <strong>Pending Request</strong> to staff. Once approved, you will receive an email link to complete payment and confirm your booking.
               </p>
 
               <div className="flex gap-3 pt-2">

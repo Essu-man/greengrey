@@ -22,14 +22,14 @@ export default function CmsClient({ cmsItems = [] }: CmsClientProps) {
     return item ? item.content : fallback;
   };
 
-  const [heroTitle, setHeroTitle] = useState(getItemValue("hero_title", "Stay Comfortably. Experience Green Gray."));
+  const [heroTitle, setHeroTitle] = useState(getItemValue("hero_title", "Stay Comfortably. Experience GreenGray."));
   const [heroSubtitle, setHeroSubtitle] = useState(
-    getItemValue("hero_subtitle", "Bespoke hospitality and serene comfort across our premier locations in Cantonments & Ridge Hills, Accra.")
+    getItemValue("hero_subtitle", "Warm boutique hospitality and serene comfort across our two locations: GreenGrey Guest House — Kumasi and GreenGray — Kwabenya (Accra).")
   );
   const [aboutText, setAboutText] = useState(
     getItemValue(
       "about_text",
-      "Green Gray Guest House offers luxury boutique accommodation tailored for discerning business executives and international travelers."
+      "GreenGray Guest House offers serene boutique accommodation across Kumasi and Kwabenya (Accra), tailored for business travelers, families, and weekend retreats."
     )
   );
 

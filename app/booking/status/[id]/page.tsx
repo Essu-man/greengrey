@@ -42,7 +42,7 @@ export default async function BookingStatusPage({ params, searchParams }: { para
           autoSimulate={simulate_pay === "true"}
         />
       </div>
-      <Footer />
+      <Footer branches={branches} />
     </div>
   );
 }

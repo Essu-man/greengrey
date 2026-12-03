@@ -50,6 +50,9 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
   const [basePrice, setBasePrice] = useState(650);
   const [capacity, setCapacity] = useState(2);
   const [description, setDescription] = useState("");
+  const [amenitiesInput, setAmenitiesInput] = useState("King Bed, Wi-Fi, Smart TV, AC");
+  const [photosInput, setPhotosInput] = useState("");
+  const [isActive, setIsActive] = useState(true);
 
   const [filterBranch, setFilterBranch] = useState("ALL");
   const [filterType, setFilterType] = useState("ALL");
@@ -71,6 +74,9 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
     setBasePrice(650);
     setCapacity(2);
     setDescription("");
+    setAmenitiesInput("King Bed, Wi-Fi, Smart TV, AC");
+    setPhotosInput("");
+    setIsActive(true);
     setModalOpen(true);
   };
 
@@ -83,12 +89,34 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
     setBasePrice(room.basePrice);
     setCapacity(room.capacity);
     setDescription(room.description);
+    try {
+      const parsedAmenities = JSON.parse(room.amenities || "[]");
+      setAmenitiesInput(Array.isArray(parsedAmenities) ? parsedAmenities.join(", ") : "");
+    } catch {
+      setAmenitiesInput("");
+    }
+    try {
+      const parsedPhotos = JSON.parse(room.photos || "[]");
+      setPhotosInput(Array.isArray(parsedPhotos) ? parsedPhotos.join("\n") : "");
+    } catch {
+      setPhotosInput("");
+    }
+    setIsActive(room.isActive);
     setModalOpen(true);
   };
 
   const handleSaveRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
+    const parsedAmenities = amenitiesInput
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedPhotos = photosInput
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     if (editingRoom) {
       await updateRoom(editingRoom.id, {
@@ -97,6 +125,9 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
         basePrice,
         capacity,
         description,
+        amenities: parsedAmenities.length > 0 ? parsedAmenities : ["Wi-Fi", "AC"],
+        photos: parsedPhotos,
+        isActive,
       });
     } else {
       await createRoom({
@@ -107,8 +138,8 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
         basePrice,
         capacity,
         description,
-        amenities: ["King Bed", "Wi-Fi", "Smart TV", "AC"],
-        photos: ["https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"],
+        amenities: parsedAmenities.length > 0 ? parsedAmenities : ["King Bed", "Wi-Fi", "Smart TV", "AC"],
+        photos: parsedPhotos,
       });
     }
 
@@ -240,7 +271,7 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div onClick={() => setModalOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full z-10 space-y-4 border border-[#E2E6E2] shadow-2xl">
+          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full z-10 space-y-4 border border-[#E2E6E2] shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-bold text-[#24332F]">
               {editingRoom ? "Edit Room Specifications" : "Create New Room"}
             </h3>
@@ -328,12 +359,46 @@ export default function RoomsManagerClient({ rooms = [], branches = [] }: RoomsM
               <div>
                 <label className="block font-semibold uppercase mb-1">Description</label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
                 />
               </div>
+
+              <div>
+                <label className="block font-semibold uppercase mb-1">Amenities (Comma-separated)</label>
+                <input
+                  type="text"
+                  placeholder="King Bed, Wi-Fi, AC, Smart TV, Balcony"
+                  value={amenitiesInput}
+                  onChange={(e) => setAmenitiesInput(e.target.value)}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold uppercase mb-1">Photo URLs (One per line)</label>
+                <textarea
+                  rows={2}
+                  placeholder="https://your-storage-url/room-photo.jpg"
+                  value={photosInput}
+                  onChange={(e) => setPhotosInput(e.target.value)}
+                  className="w-full p-2.5 bg-[#F7F7F4] border border-[#E2E6E2] rounded-xl font-mono text-[11px]"
+                />
+              </div>
+
+              {editingRoom && (
+                <label className="flex items-center gap-2 font-medium cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="w-4 h-4 accent-[#24332F] rounded"
+                  />
+                  Room is Active &amp; Visible on Public Website
+                </label>
+              )}
 
               <div className="flex gap-3 pt-4">
                 <button
