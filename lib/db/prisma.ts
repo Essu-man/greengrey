@@ -13,17 +13,19 @@ function resolveDatabaseUrl(): string | undefined {
     const tmpDb = "/tmp/greengray-dev.db";
     if (!fs.existsSync(tmpDb)) {
       const candidates = [
-        path.join(process.cwd(), "prisma", "dev.db"),
-        path.join(process.cwd(), "dev.db"),
+        path.join(/*turbopackIgnore: true*/ process.cwd(), "prisma", "dev.db"),
+        path.join(/*turbopackIgnore: true*/ process.cwd(), "dev.db"),
       ];
       for (const src of candidates) {
-        if (fs.existsSync(src)) {
-          fs.copyFileSync(src, tmpDb);
+        if (fs.existsSync(/*turbopackIgnore: true*/ src)) {
+          fs.copyFileSync(/*turbopackIgnore: true*/ src, tmpDb);
           break;
         }
       }
     }
-    return `file:${tmpDb}`;
+    const url = `file:${tmpDb}`;
+    process.env.DATABASE_URL = url;
+    return url;
   }
   return envUrl;
 }

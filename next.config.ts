@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["firebase-admin"],
+  serverExternalPackages: ["firebase-admin", "@prisma/client", "prisma"],
   outputFileTracingIncludes: {
-    "/**": ["./prisma/dev.db"],
+    "/**": ["./prisma/dev.db", "./node_modules/.prisma/client/**/*"],
   },
 };
 
