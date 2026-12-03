@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       idToken?: string;
     };
 
-    const adminAuth = getFirebaseAdminAuth();
+    const adminAuth = await getFirebaseAdminAuth();
 
     // Path A: Firebase ID Token authentication (when Firebase Admin SDK is configured)
     if (idToken) {

@@ -103,7 +103,7 @@ export async function setSessionCookies(staffId: string, firebaseIdToken?: strin
   const cookieStore = await cookies();
   const isProd = process.env.NODE_ENV === "production";
 
-  const adminAuth = getFirebaseAdminAuth();
+  const adminAuth = await getFirebaseAdminAuth();
   if (firebaseIdToken && adminAuth) {
     const fbSessionCookie = await adminAuth.createSessionCookie(firebaseIdToken, {
       expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
@@ -135,7 +135,7 @@ export async function clearSessionCookies(): Promise<void> {
 
 export async function getSession(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
-  const adminAuth = getFirebaseAdminAuth();
+  const adminAuth = await getFirebaseAdminAuth();
 
   // 1. Prefer verified Firebase Admin session cookie when Firebase Admin is configured
   const fbCookie = cookieStore.get(FIREBASE_SESSION_COOKIE_NAME)?.value;
