@@ -5,7 +5,6 @@ import { Role } from "@/lib/types";
 import { revalidatePath } from "next/cache";
 import { requireActionSession, hashPassword } from "@/lib/auth/session";
 import { staffSchema } from "@/lib/validations";
-import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 
 export async function createStaffAccount(data: {
   name: string;
@@ -43,24 +42,6 @@ export async function createStaffAccount(data: {
     }
 
     const hashedPassword = await hashPassword(input.password);
-
-    // If Firebase Admin is configured, also provision the matching Firebase Auth user
-    const adminAuth = getFirebaseAdminAuth();
-    if (adminAuth) {
-      try {
-        await adminAuth.createUser({
-          email: normalizedEmail,
-          password: input.password,
-          displayName: input.name.trim(),
-        });
-      } catch (fbError: unknown) {
-        // Ignore if user already exists in Firebase Auth; log any other error
-        const code = (fbError as { code?: string })?.code;
-        if (code !== "auth/email-already-exists") {
-          console.error("Firebase user provisioning warning:", fbError);
-        }
-      }
-    }
 
     const staff = await prisma.$transaction(async (tx) => {
       const created = await tx.staff.create({
@@ -117,17 +98,6 @@ export async function toggleStaffStatus(staffId: string, isActive: boolean) {
     const target = await prisma.staff.findUnique({ where: { id: staffId } });
     if (!target) {
       return { success: false, error: "Staff account not found" };
-    }
-
-    // Sync disabled state to Firebase Auth when configured
-    const adminAuth = getFirebaseAdminAuth();
-    if (adminAuth) {
-      try {
-        const fbUser = await adminAuth.getUserByEmail(target.email);
-        await adminAuth.updateUser(fbUser.uid, { disabled: !isActive });
-      } catch {
-        // User may not exist in Firebase yet
-      }
     }
 
     await prisma.$transaction([

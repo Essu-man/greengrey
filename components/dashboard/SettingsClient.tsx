@@ -42,7 +42,6 @@ interface SettingsClientProps {
   initialSettings: SystemSettings;
   pricingRules: PricingRuleItem[];
   branches: BranchDetailItem[];
-  firebaseConfigured: boolean;
   smtpConfigured: boolean;
 }
 
@@ -50,7 +49,6 @@ export default function SettingsClient({
   initialSettings,
   pricingRules,
   branches,
-  firebaseConfigured,
   smtpConfigured,
 }: SettingsClientProps) {
   const router = useRouter();
@@ -289,22 +287,14 @@ export default function SettingsClient({
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="w-5 h-5 text-[#24332F]" />
                 <div>
-                  <span className="font-bold text-[#24332F] block">Firebase Authentication</span>
+                  <span className="font-bold text-[#24332F] block">Neon PostgreSQL &amp; Session Auth</span>
                   <span className="text-[11px] text-[#52635D]">
-                    {firebaseConfigured
-                      ? "Firebase Admin SDK configured — verifying Firebase ID tokens & session cookies"
-                      : "Running in signed-cookie dev fallback mode until FIREBASE_* keys are added to .env"}
+                    Bcrypt password hashing with signed HttpOnly session cookies backed by Neon PostgreSQL
                   </span>
                 </div>
               </div>
-              <span
-                className={`px-2.5 py-1 rounded text-[10px] font-bold ${
-                  firebaseConfigured
-                    ? "bg-emerald-100 text-[#236940]"
-                    : "bg-amber-100 text-amber-800"
-                }`}
-              >
-                {firebaseConfigured ? "FIREBASE ACTIVE" : "DEV FALLBACK"}
+              <span className="px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-100 text-[#236940]">
+                NEON ACTIVE
               </span>
             </div>
 

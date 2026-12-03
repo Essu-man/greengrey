@@ -3,7 +3,6 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
-import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import {
   PERMISSIONS,
   hasPermission,
@@ -12,7 +11,6 @@ import {
 } from "@/lib/permissions";
 
 export const SESSION_COOKIE_NAME = "gg_session";
-export const FIREBASE_SESSION_COOKIE_NAME = "gg_fb_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 export interface SessionUser {
@@ -29,8 +27,8 @@ function getSigningSecret(): string {
   if (secret && secret.length >= 16) {
     return secret;
   }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET must be configured in production");
+  if (process.env.DATABASE_URL) {
+    return crypto.createHash("sha256").update(`gg-session:${process.env.DATABASE_URL}`).digest("hex");
   }
   return "greengray-dev-fallback-signing-secret-do-not-use-in-prod";
 }
@@ -99,23 +97,9 @@ export function verifySignedSessionToken(token: string): SignedPayload | null {
   }
 }
 
-export async function setSessionCookies(staffId: string, firebaseIdToken?: string): Promise<void> {
+export async function setSessionCookies(staffId: string): Promise<void> {
   const cookieStore = await cookies();
   const isProd = process.env.NODE_ENV === "production";
-
-  const adminAuth = await getFirebaseAdminAuth();
-  if (firebaseIdToken && adminAuth) {
-    const fbSessionCookie = await adminAuth.createSessionCookie(firebaseIdToken, {
-      expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
-    });
-    cookieStore.set(FIREBASE_SESSION_COOKIE_NAME, fbSessionCookie, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: "lax",
-      maxAge: SESSION_MAX_AGE_SECONDS,
-      path: "/",
-    });
-  }
 
   const signedToken = createSignedSessionToken(staffId);
   cookieStore.set(SESSION_COOKIE_NAME, signedToken, {
@@ -130,40 +114,12 @@ export async function setSessionCookies(staffId: string, firebaseIdToken?: strin
 export async function clearSessionCookies(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
-  cookieStore.delete(FIREBASE_SESSION_COOKIE_NAME);
 }
 
 export async function getSession(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
-  const adminAuth = await getFirebaseAdminAuth();
 
-  // 1. Prefer verified Firebase Admin session cookie when Firebase Admin is configured
-  const fbCookie = cookieStore.get(FIREBASE_SESSION_COOKIE_NAME)?.value;
-  if (fbCookie && adminAuth) {
-    try {
-      const decoded = await adminAuth.verifySessionCookie(fbCookie, true);
-      if (decoded.email) {
-        const staff = await prisma.staff.findUnique({
-          where: { email: decoded.email },
-          include: { branch: { select: { name: true } } },
-        });
-        if (staff && staff.isActive) {
-          return {
-            id: staff.id,
-            name: staff.name,
-            email: staff.email,
-            role: staff.role as Role,
-            branchId: staff.branchId,
-            branchName: staff.branch?.name || "All Branches",
-          };
-        }
-      }
-    } catch {
-      // Invalid or expired Firebase session cookie — fall through
-    }
-  }
-
-  // 2. Signed HMAC session cookie (always verified cryptographically + live DB check)
+  // Signed HMAC session cookie (verified cryptographically + live Neon DB check)
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) return null;
 

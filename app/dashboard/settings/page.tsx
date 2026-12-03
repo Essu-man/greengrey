@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { requireSession } from "@/lib/auth/session";
 import { getSystemSettings } from "@/lib/actions/settingsActions";
-import { isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { isSmtpConfigured } from "@/lib/email";
 import SettingsClient from "@/components/dashboard/SettingsClient";
 
@@ -26,7 +25,6 @@ export default async function SettingsPage() {
       initialSettings={settings}
       pricingRules={pricingRules}
       branches={branches}
-      firebaseConfigured={isFirebaseAdminConfigured()}
       smtpConfigured={isSmtpConfigured()}
     />
   );

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import { setSessionCookies, verifyPassword } from "@/lib/auth/session";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 
@@ -19,70 +18,11 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { email, password, idToken } = body as {
+    const { email, password } = body as {
       email?: string;
       password?: string;
-      idToken?: string;
     };
 
-    const adminAuth = await getFirebaseAdminAuth();
-
-    // Path A: Firebase ID Token authentication (when Firebase Admin SDK is configured)
-    if (idToken) {
-      if (!adminAuth) {
-        return NextResponse.json(
-          { success: false, error: "Firebase Admin SDK is not configured on the server" },
-          { status: 500 }
-        );
-      }
-
-      let decodedEmail: string | undefined;
-      try {
-        const decoded = await adminAuth.verifyIdToken(idToken);
-        decodedEmail = decoded.email;
-      } catch {
-        return NextResponse.json(
-          { success: false, error: "Invalid or expired Firebase authentication token" },
-          { status: 401 }
-        );
-      }
-
-      if (!decodedEmail) {
-        return NextResponse.json(
-          { success: false, error: "Firebase account does not have an email address" },
-          { status: 401 }
-        );
-      }
-
-      const staff = await prisma.staff.findUnique({
-        where: { email: decodedEmail.toLowerCase().trim() },
-        include: { branch: { select: { name: true } } },
-      });
-
-      if (!staff || !staff.isActive) {
-        return NextResponse.json(
-          { success: false, error: "No active staff account found for this Firebase user" },
-          { status: 403 }
-        );
-      }
-
-      await setSessionCookies(staff.id, idToken);
-
-      return NextResponse.json({
-        success: true,
-        authMode: "firebase",
-        user: {
-          id: staff.id,
-          name: staff.name,
-          email: staff.email,
-          role: staff.role,
-          branchId: staff.branchId,
-          branchName: staff.branch?.name || "All Branches",
-        },
-      });
-    }
-
-    // Path B: Email + Password authentication (hashed with bcrypt; dev fallback when Firebase keys aren't set)
     if (!email || !password) {
       return NextResponse.json(
         { success: false, error: "Email and password are required" },
@@ -114,7 +54,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      authMode: "local",
+      authMode: "neon",
       user: {
         id: staff.id,
         name: staff.name,

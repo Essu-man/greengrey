@@ -3,13 +3,10 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword } from "firebase/auth";
 import { Mail, ArrowRight, KeyRound, Loader2, ShieldCheck } from "lucide-react";
-import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export default function LoginPage() {
-  const firebaseEnabled = isFirebaseClientConfigured();
-  const showDevHelpers = process.env.NODE_ENV === "development" && !firebaseEnabled;
+  const showDevHelpers = process.env.NODE_ENV === "development";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,27 +19,11 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      let res: Response;
-      const firebaseAuth = getFirebaseClientAuth();
-
-      if (firebaseAuth) {
-        // Authenticate via Firebase Auth, then exchange ID token for an HttpOnly session cookie
-        const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-        const idToken = await credential.user.getIdToken();
-
-        res = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken }),
-        });
-      } else {
-        // Dev fallback when Firebase env vars are not yet configured
-        res = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), password }),
-        });
-      }
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
 
       const data = await res.json();
       setLoading(false);
@@ -53,13 +34,9 @@ export default function LoginPage() {
       } else {
         setError(data.error || "Invalid credentials");
       }
-    } catch (err: unknown) {
+    } catch {
       setLoading(false);
-      const message =
-        err instanceof Error && err.message.includes("auth/")
-          ? "Invalid email or password"
-          : "Failed to connect to authentication server";
-      setError(message);
+      setError("Failed to connect to authentication server");
     }
   };
 
@@ -87,7 +64,7 @@ export default function LoginPage() {
           <p className="text-xs text-[#B79A68] mt-1 font-medium">GreenGray Guest House PMS</p>
           <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-semibold text-white/80">
             <ShieldCheck className="w-3 h-3 text-[#B79A68]" />
-            {firebaseEnabled ? "Protected by Firebase Auth" : "Encrypted Session Auth"}
+            Encrypted Session Auth
           </div>
         </div>
 
