@@ -81,6 +81,7 @@ export default function BookingFlowModal({
   // Result state
   const [resultNumber, setResultNumber] = useState<string | null>(null);
   const [resultRequestId, setResultRequestId] = useState<string | null>(null);
+  const [resultRoomName, setResultRoomName] = useState<string | null>(null);
 
   // Sync initial props whenever modal opens
   useEffect(() => {
@@ -184,10 +185,11 @@ export default function BookingFlowModal({
     setLoading(false);
 
     if (res.success && res.requestNumber) {
-      setResultNumber(res.requestNumber);
+      setResultNumber(res.bookingNumber || res.requestNumber);
       setResultRequestId(res.requestId || null);
+      setResultRoomName(res.assignedRoomName || null);
     } else {
-      setError(res.error || "Failed to submit reservation request. Please review your details.");
+      setError(res.error || "Failed to confirm reservation. Please review your details.");
     }
   };
 
@@ -196,6 +198,7 @@ export default function BookingFlowModal({
     setError(null);
     setResultNumber(null);
     setResultRequestId(null);
+    setResultRoomName(null);
     onClose();
   };
 
@@ -229,7 +232,7 @@ export default function BookingFlowModal({
               GreenGray Guest House
             </span>
             <h3 className="font-serif text-xl font-bold">
-              {resultNumber ? "Reservation Request Submitted" : "Book Your Stay"}
+              {resultNumber ? "Reservation Confirmed!" : "Book Your Stay"}
             </h3>
           </div>
           <button
@@ -248,7 +251,7 @@ export default function BookingFlowModal({
             <span>→</span>
             <span className={step === 2 ? "text-[#24332F] font-bold" : ""}>2. Guest Contact</span>
             <span>→</span>
-            <span className={step === 3 ? "text-[#24332F] font-bold" : ""}>3. Review &amp; Submit</span>
+            <span className={step === 3 ? "text-[#24332F] font-bold" : ""}>3. Review &amp; Confirm</span>
           </div>
         )}
 
@@ -261,36 +264,42 @@ export default function BookingFlowModal({
           )}
 
           {resultNumber ? (
-            /* Success Request Screen */
+            /* Instant Confirmation Screen */
             <div className="text-center py-6 space-y-4">
               <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#3F7D5A] mx-auto flex items-center justify-center">
                 <CheckCircle className="w-10 h-10" />
               </div>
               <h4 className="font-serif text-2xl font-bold text-[#24332F]">
-                Request #{resultNumber}
+                Booking #{resultNumber}
               </h4>
               <p className="text-sm text-[#52635D] max-w-md mx-auto">
-                Your reservation request has been received! Our front desk staff at{" "}
-                <strong>{selectedBranchName}</strong> will review availability and send updates to{" "}
+                Your room at <strong>{selectedBranchName}</strong> is instantly confirmed! A
+                confirmation email with your booking details has been sent to{" "}
                 <strong>{email}</strong>.
               </p>
 
               <div className="bg-[#EEF1EE] p-4 rounded-xl border border-[#E2E6E2] text-left text-xs space-y-2 text-[#24332F]">
                 <div className="flex justify-between">
                   <span className="text-[#52635D]">Status:</span>
-                  <span className="font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                    PENDING APPROVAL
+                  <span className="font-bold text-[#236940] bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">
+                    CONFIRMED
                   </span>
                 </div>
+                {resultRoomName && (
+                  <div className="flex justify-between">
+                    <span className="text-[#52635D]">Assigned Room:</span>
+                    <span className="font-semibold">{resultRoomName}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-[#52635D]">Dates:</span>
                   <span className="font-medium">
-                    {checkInDate} to {checkOutDate} ({quoteNights} nights)
+                    {checkInDate} to {checkOutDate} ({quoteNights} {quoteNights === 1 ? "night" : "nights"})
                   </span>
                 </div>
                 {quoteTotal !== null && (
                   <div className="flex justify-between">
-                    <span className="text-[#52635D]">Estimated Total:</span>
+                    <span className="text-[#52635D]">Total Amount:</span>
                     <span className="font-bold text-sm">{formatCurrency(quoteTotal)}</span>
                   </div>
                 )}
@@ -303,7 +312,7 @@ export default function BookingFlowModal({
                     onClick={handleResetAndClose}
                     className="flex-1 bg-[#B79A68] hover:bg-[#a18655] text-[#1c1917] py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors"
                   >
-                    Track Request Status <ExternalLink className="w-4 h-4" />
+                    View Booking &amp; Pay Online <ExternalLink className="w-4 h-4" />
                   </Link>
                 )}
                 <button
@@ -489,7 +498,7 @@ export default function BookingFlowModal({
                   type="submit"
                   className="flex-1 bg-[#B79A68] text-[#1c1917] py-3 rounded-xl font-bold flex items-center justify-center gap-2"
                 >
-                  Review Request <ArrowRight className="w-4 h-4" />
+                  Review Booking <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </form>
@@ -532,7 +541,7 @@ export default function BookingFlowModal({
               </div>
 
               <p className="text-[11px] text-[#52635D] leading-tight">
-                * Note: Submitting this form sends a <strong>Pending Request</strong> to staff. Once approved, you will receive an email link to complete payment and confirm your booking.
+                * <strong>Instant Confirmation:</strong> Your room will be reserved immediately and a confirmation email will be sent to <strong>{email}</strong>. You can pay online or settle at check-in.
               </p>
 
               <div className="flex gap-3 pt-2">
@@ -549,7 +558,7 @@ export default function BookingFlowModal({
                   onClick={handleSubmitRequest}
                   className="flex-1 bg-[#24332F] hover:bg-[#1b2724] text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors shadow-lg"
                 >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit Request"}
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Reservation"}
                 </button>
               </div>
             </div>

@@ -189,6 +189,42 @@ export const emailTemplates = {
     </div>
   `,
 
+  instantBookingConfirmed: (data: {
+    guestName: string;
+    bookingNumber: string;
+    branchName: string;
+    roomName: string;
+    checkIn: string;
+    checkOut: string;
+    totalAmount: string;
+    statusUrl: string;
+  }) => `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #F7F7F4; padding: 24px; border-radius: 8px;">
+      <div style="background: #24332F; color: #FFFFFF; padding: 20px; border-radius: 6px; text-align: center;">
+        <h1 style="margin: 0; font-size: 24px; letter-spacing: 1px;">GREENGRAY GUEST HOUSE</h1>
+        <p style="margin: 4px 0 0 0; color: #B79A68; font-size: 13px;">Kumasi &amp; Kwabenya (Accra) • Instant Confirmation</p>
+      </div>
+      <div style="background: #FFFFFF; padding: 24px; margin-top: 16px; border-radius: 6px; border: 1px solid #E2E6E2;">
+        <div style="display: inline-block; background: #ebf6f0; color: #236940; padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 13px; margin-bottom: 12px;">RESERVATION CONFIRMED</div>
+        <h2 style="color: #24332F; margin-top: 0;">Your Room Is Reserved!</h2>
+        <p>Dear <strong>${escapeHtml(data.guestName)}</strong>,</p>
+        <p>Great news — your reservation at <strong>${escapeHtml(data.branchName)}</strong> is instantly confirmed. We look forward to welcoming you!</p>
+        <div style="background: #EEF1EE; padding: 16px; border-radius: 6px; margin: 16px 0;">
+          <p style="margin: 4px 0;"><strong>Booking Ref:</strong> ${escapeHtml(data.bookingNumber)}</p>
+          <p style="margin: 4px 0;"><strong>Branch:</strong> ${escapeHtml(data.branchName)}</p>
+          <p style="margin: 4px 0;"><strong>Assigned Room:</strong> ${escapeHtml(data.roomName)}</p>
+          <p style="margin: 4px 0;"><strong>Check-in:</strong> ${escapeHtml(data.checkIn)}</p>
+          <p style="margin: 4px 0;"><strong>Check-out:</strong> ${escapeHtml(data.checkOut)}</p>
+          <p style="margin: 4px 0;"><strong>Total Amount:</strong> <span style="font-size: 16px; color: #24332F; font-weight: bold;">${escapeHtml(data.totalAmount)}</span></p>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="${escapeHtml(data.statusUrl)}" style="background: #B79A68; color: #1c1917; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; display: inline-block;">View Booking &amp; Pay Online</a>
+        </div>
+        <p style="color: #52635D; font-size: 13px;">You may pay online via the link above or settle via Mobile Money, card, or cash upon arrival at reception.</p>
+      </div>
+    </div>
+  `,
+
   staffNewBookingAlert: (data: {
     requestNumber: string;
     guestName: string;

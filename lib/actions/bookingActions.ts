@@ -59,9 +59,19 @@ export async function createBookingRequest(data: {
       return { success: false, error: "Check-in date cannot be in the past" };
     }
 
-    // Find matching active room type in the selected branch to validate capacity & base price
+    // Find matching active rooms in the selected branch to check live availability
     const matchingRooms = await prisma.room.findMany({
       where: { branchId: input.branchId, type: input.roomType, isActive: true },
+      include: {
+        bookings: {
+          where: {
+            bookingStatus: { in: ["CONFIRMED", "CHECKED_IN"] },
+            checkInDate: { lt: checkOut },
+            checkOutDate: { gt: checkIn },
+          },
+          select: { id: true },
+        },
+      },
       orderBy: { basePrice: "asc" },
     });
 
@@ -80,7 +90,19 @@ export async function createBookingRequest(data: {
       };
     }
 
-    const basePrice = matchingRooms[0].basePrice;
+    // Pick first room with zero overlapping confirmed/checked-in bookings
+    const availableRoom = matchingRooms.find(
+      (r) => r.bookings.length === 0 && r.capacity >= input.guestsCount
+    );
+    if (!availableRoom) {
+      return {
+        success: false,
+        error:
+          "All rooms in this category are already booked for those dates. Please try another category or date range.",
+      };
+    }
+
+    const basePrice = availableRoom.basePrice;
     const totalAmount = await calculateDynamicRate({
       basePrice,
       branchId: input.branchId,
@@ -95,7 +117,7 @@ export async function createBookingRequest(data: {
     if (!rate.allowed) {
       return {
         success: false,
-        error: `Too many booking requests from this email. Please wait ${rate.retryAfterSeconds} seconds.`,
+        error: `Too many booking attempts from this email. Please wait ${rate.retryAfterSeconds} seconds.`,
       };
     }
 
@@ -112,28 +134,59 @@ export async function createBookingRequest(data: {
           phone: input.phone.trim(),
         },
       });
+    } else if (guest.fullName !== input.fullName.trim() || guest.phone !== input.phone.trim()) {
+      guest = await prisma.guest.update({
+        where: { id: guest.id },
+        data: {
+          fullName: input.fullName.trim(),
+          phone: input.phone.trim(),
+        },
+      });
     }
 
-    const requestNumber = generateRef("REQ");
+    const bookingNumber = generateRef("GG");
+    const requestNumber = bookingNumber;
 
-    const request = await prisma.bookingRequest.create({
-      data: {
-        requestNumber,
-        guestId: guest.id,
-        branchId: input.branchId,
-        roomType: input.roomType,
-        checkInDate: checkIn,
-        checkOutDate: checkOut,
-        guestsCount: input.guestsCount,
-        totalAmount,
-        status: "PENDING",
-      },
-      include: {
-        branch: true,
-      },
+    // Atomically create approved request record + instant CONFIRMED booking
+    const { request, booking } = await prisma.$transaction(async (tx) => {
+      const createdRequest = await tx.bookingRequest.create({
+        data: {
+          requestNumber,
+          guestId: guest.id,
+          branchId: input.branchId,
+          roomType: input.roomType,
+          requestedRoomId: availableRoom.id,
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
+          guestsCount: input.guestsCount,
+          totalAmount,
+          status: "APPROVED",
+        },
+        include: {
+          branch: true,
+        },
+      });
+
+      const createdBooking = await tx.booking.create({
+        data: {
+          bookingNumber,
+          bookingRequestId: createdRequest.id,
+          guestId: guest.id,
+          roomId: availableRoom.id,
+          branchId: input.branchId,
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
+          guestsCount: input.guestsCount,
+          totalAmount,
+          paymentStatus: "PENDING",
+          bookingStatus: "CONFIRMED",
+          bookingSource: "ONLINE",
+        },
+      });
+
+      return { request: createdRequest, booking: createdBooking };
     });
 
-    // Send acknowledgement email to guest
     const formattedCheckIn = checkIn.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -145,17 +198,21 @@ export async function createBookingRequest(data: {
       year: "numeric",
     });
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
     const statusUrl = `${appUrl}/booking/status/${request.id}`;
+    const assignedRoomLabel = `${availableRoom.name} (#${availableRoom.roomNumber})`;
 
+    // Send instant confirmation email to guest
     await dispatchEmailIfEnabled({
       to: normalizedEmail,
-      subject: `Booking Request Received — Ref ${requestNumber}`,
-      html: emailTemplates.bookingRequestReceived({
+      subject: `Reservation Confirmed — Booking ${bookingNumber} | ${request.branch.name}`,
+      html: emailTemplates.instantBookingConfirmed({
         guestName: input.fullName.trim(),
-        requestNumber,
+        bookingNumber,
         branchName: request.branch.name,
-        roomType: input.roomType,
+        roomName: assignedRoomLabel,
         checkIn: formattedCheckIn,
         checkOut: formattedCheckOut,
         totalAmount: `GHS ${totalAmount.toFixed(2)}`,
@@ -167,24 +224,37 @@ export async function createBookingRequest(data: {
     if (staffAlertRecipient) {
       await dispatchEmailIfEnabled({
         to: staffAlertRecipient,
-        subject: `New Booking Request ${requestNumber} — ${request.branch.name}`,
+        subject: `New Confirmed Online Booking ${bookingNumber} — ${request.branch.name}`,
         html: emailTemplates.staffNewBookingAlert({
-          requestNumber,
+          requestNumber: bookingNumber,
           guestName: input.fullName.trim(),
           guestEmail: normalizedEmail,
           guestPhone: input.phone.trim(),
           branchName: request.branch.name,
-          roomType: input.roomType,
+          roomType: `${input.roomType} (${assignedRoomLabel})`,
           checkIn: formattedCheckIn,
           checkOut: formattedCheckOut,
           totalAmount: `GHS ${totalAmount.toFixed(2)}`,
-          dashboardUrl: `${appUrl}/dashboard/booking-requests`,
+          dashboardUrl: `${appUrl}/dashboard/bookings`,
         }),
       });
     }
 
+    revalidatePath("/dashboard/bookings");
+    revalidatePath("/dashboard/calendar");
     revalidatePath("/dashboard/booking-requests");
-    return { success: true, requestId: request.id, requestNumber };
+    revalidatePath("/rooms");
+    revalidatePath("/");
+
+    return {
+      success: true,
+      requestId: request.id,
+      bookingId: booking.id,
+      requestNumber: bookingNumber,
+      bookingNumber,
+      assignedRoomName: assignedRoomLabel,
+      confirmed: true,
+    };
   } catch (error) {
     console.error("Error creating booking request:", error);
     return { success: false, error: "Failed to submit reservation request" };
