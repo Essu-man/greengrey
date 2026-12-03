@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, ArrowRight, ShieldCheck, KeyRound, Loader2 } from "lucide-react";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { Mail, ArrowRight, KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("admin@greengray.com");
-  const [password, setPassword] = useState("admin123");
+  const firebaseEnabled = isFirebaseClientConfigured();
+  const showDevHelpers = process.env.NODE_ENV === "development" && !firebaseEnabled;
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -16,13 +21,28 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    // Call authentication endpoint
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      let res: Response;
+      const firebaseAuth = getFirebaseClientAuth();
+
+      if (firebaseAuth) {
+        // Authenticate via Firebase Auth, then exchange ID token for an HttpOnly session cookie
+        const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+        const idToken = await credential.user.getIdToken();
+
+        res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        });
+      } else {
+        // Dev fallback when Firebase env vars are not yet configured
+        res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+      }
 
       const data = await res.json();
       setLoading(false);
@@ -33,9 +53,13 @@ export default function LoginPage() {
       } else {
         setError(data.error || "Invalid credentials");
       }
-    } catch (err) {
+    } catch (err: unknown) {
       setLoading(false);
-      setError("Failed to connect to authentication server");
+      const message =
+        err instanceof Error && err.message.includes("auth/")
+          ? "Invalid email or password"
+          : "Failed to connect to authentication server";
+      setError(message);
     }
   };
 
@@ -49,11 +73,22 @@ export default function LoginPage() {
       <div className="w-full max-w-md bg-white text-[#24332F] rounded-2xl shadow-2xl overflow-hidden border border-white/10">
         {/* Header */}
         <div className="bg-[#1b2724] text-white p-8 text-center border-b border-[#364943]">
-          <div className="w-12 h-12 rounded-xl bg-[#B79A68] flex items-center justify-center text-[#24332F] font-bold text-2xl mx-auto mb-3 shadow-lg">
-            GG
+          <div className="w-14 h-14 rounded-2xl bg-white p-2 ring-1 ring-[#B79A68]/70 flex items-center justify-center mx-auto mb-3 shadow-lg">
+            <Image
+              src="/logo-icon.png"
+              alt="GreenGray Guest House Logo"
+              width={40}
+              height={40}
+              className="w-full h-full object-contain"
+              priority
+            />
           </div>
           <h1 className="font-serif text-2xl font-bold tracking-tight">Staff Portal Login</h1>
-          <p className="text-xs text-[#B79A68] mt-1 font-medium">Green Gray Guest House PMS</p>
+          <p className="text-xs text-[#B79A68] mt-1 font-medium">GreenGray Guest House PMS</p>
+          <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-semibold text-white/80">
+            <ShieldCheck className="w-3 h-3 text-[#B79A68]" />
+            {firebaseEnabled ? "Protected by Firebase Auth" : "Encrypted Session Auth"}
+          </div>
         </div>
 
         <div className="p-8 space-y-6">
@@ -106,35 +141,37 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Quick Demo Login Preset Buttons */}
-          <div className="pt-4 border-t border-[#E2E6E2]">
-            <span className="text-[11px] font-semibold text-[#52635D] block mb-2 text-center uppercase tracking-wider">
-              Quick Test Demo Logins
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setDemoRole("admin@greengray.com", "admin123")}
-                className="p-2 bg-[#EEF1EE] hover:bg-[#E2E6E2] rounded-lg text-[10px] font-bold text-[#24332F] text-center"
-              >
-                👑 Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => setDemoRole("manager1@greengray.com", "manager123")}
-                className="p-2 bg-[#EEF1EE] hover:bg-[#E2E6E2] rounded-lg text-[10px] font-bold text-[#24332F] text-center"
-              >
-                🏨 Manager
-              </button>
-              <button
-                type="button"
-                onClick={() => setDemoRole("frontdesk1@greengray.com", "frontdesk123")}
-                className="p-2 bg-[#EEF1EE] hover:bg-[#E2E6E2] rounded-lg text-[10px] font-bold text-[#24332F] text-center"
-              >
-                🛎️ Front Desk
-              </button>
+          {/* Quick Demo Login Preset Buttons (strictly local development only) */}
+          {showDevHelpers && (
+            <div className="pt-4 border-t border-[#E2E6E2]">
+              <span className="text-[11px] font-semibold text-[#52635D] block mb-2 text-center uppercase tracking-wider">
+                Quick Dev Demo Logins
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDemoRole("admin@greengray.com", "admin123")}
+                  className="p-2 bg-[#EEF1EE] hover:bg-[#E2E6E2] rounded-lg text-[10px] font-bold text-[#24332F] text-center"
+                >
+                  Admin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDemoRole("manager1@greengray.com", "manager123")}
+                  className="p-2 bg-[#EEF1EE] hover:bg-[#E2E6E2] rounded-lg text-[10px] font-bold text-[#24332F] text-center"
+                >
+                  Manager
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDemoRole("frontdesk1@greengray.com", "frontdesk123")}
+                  className="p-2 bg-[#EEF1EE] hover:bg-[#E2E6E2] rounded-lg text-[10px] font-bold text-[#24332F] text-center"
+                >
+                  Front Desk
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

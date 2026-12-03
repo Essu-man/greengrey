@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -63,8 +64,14 @@ export default function Sidebar({ userRole, userName }: SidebarProps) {
         {/* Brand Header */}
         <div className="h-16 px-4 flex items-center justify-between border-b border-[#364943]">
           <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-9 h-9 rounded-lg bg-[#B79A68] flex items-center justify-center text-[#24332F] font-bold text-lg shrink-0">
-              GG
+            <div className="w-9 h-9 rounded-lg bg-white p-1 ring-1 ring-[#B79A68]/60 flex items-center justify-center shrink-0">
+              <Image
+                src="/logo-icon.png"
+                alt="GreenGray Guest House Logo"
+                width={28}
+                height={28}
+                className="w-full h-full object-contain"
+              />
             </div>
             {!collapsed && (
               <div className="flex flex-col">
